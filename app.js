@@ -1,17 +1,3 @@
-
-function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                if(typeof openDiscountModal === 'function') {
-                    openDiscountModal();
-                } else {
-                    alert('Modal function loading...');
-                }
-            };
-        }
-    });
-});
-
 const defaultStore = {
   name: "TOTSKIE TECH",
   address: "Palompon, Leyte",
@@ -779,464 +765,53 @@ function closeModal() { document.getElementById('receiptModal').style.display = 
 renderProducts(products);
 updateCart();
 
-/* ==========================================
-   SHIFT MANAGEMENT & Z-REPORT LOGIC
-   ========================================== */
-let currentShift = JSON.parse(localStorage.getItem('totskie_current_shift')) || {
-    active: false,
-    startingCash: 0,
-    startTime: null
-};
+// --- Hybrid Discount Modal Logic ---
+let selectedDiscountValue = 0;
 
-// Check Shift Status On Page Load
-window.addEventListener('DOMContentLoaded', () => {
-    checkShiftStatus();
-});
-
-function checkShiftStatus() {
-    if (!currentShift.active) {
-        openOpenShiftModal();
-    }
-}
-
-function openOpenShiftModal() {
-    let modal = document.getElementById('openShiftModal');
-    if (!modal) {
-        const modalHtml = `
-        <div class="modal-overlay" id="openShiftModal" style="z-index: 999999 !important;">
-            <div class="modal-content" style="width: 300px; text-align: center; z-index: 1000000 !important;">
-                <h3 style="margin-top:0; color:#38bdf8;">☀️ Open Shift</h3>
-                <p style="font-size: 12px; color: #cbd5e1;">Enter Starting Cash Float for Cash Drawer:</p>
-                <input type="number" id="startingCashInput" value="1000" style="width: 90%; padding: 8px; font-size: 16px; text-align: center; margin-bottom: 15px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff;">
-                <button class="modal-btn" style="width: 100%; background: #22c55e; color: #0f172a; font-weight: bold; padding: 10px;" onclick="confirmStartShift()">Start Shift</button>
-            </div>
-        </div>`;
-        document.body.insertAdjacentHTML('beforeend', modalHtml);
-        modal = document.getElementById('openShiftModal');
-    }
-    modal.style.display = 'flex';
-}
-
-function confirmStartShift() {
-    let amount = parseFloat(document.getElementById('startingCashInput').value) || 0;
-    currentShift = {
-        active: true,
-        startingCash: amount,
-        startTime: new Date().toLocaleString()
-    };
-    localStorage.setItem('totskie_current_shift', JSON.stringify(currentShift));
-    document.getElementById('openShiftModal').style.display = 'none';
-    showCustomAlert("Shift Started with Starting Cash: ₱" + amount.toFixed(2));
-}
-
-// Override / Enhance openZReportModal
-const originalOpenZReportModal = window.openZReportModal;
-window.openZReportModal = function() {
-    if (!currentShift.active) {
-        openOpenShiftModal();
-        return;
-    }
-    
-    // Get sales history for current shift total calculation
-    let sales = JSON.parse(localStorage.getItem('totskie_sales_history')) || [];
-    let cashSales = sales.reduce((sum, item) => item.paymentMethod === 'Cash' ? sum + item.total : sum, 0);
-    let totalSales = sales.reduce((sum, item) => sum + item.total, 0);
-    let expectedDrawer = currentShift.startingCash + cashSales;
-
-    let modalContent = document.querySelector('#zReportModal .modal-content');
-    if (modalContent) {
-        modalContent.innerHTML = `
-            <h3 style="margin-top:0; text-align:center; color:#38bdf8;">💵 Shift Z-Report</h3>
-            <div style="font-size: 11px; color:#94a3b8; margin-bottom: 10px;">Shift Started: ${currentShift.startTime}</div>
-            
-            <div style="background:#0f172a; padding:10px; border-radius:6px; font-size:12px; line-height:1.8; margin-bottom:12px;">
-                <div style="display:flex; justify-content:space-between;"><span>Starting Cash:</span> <b>₱${currentShift.startingCash.toFixed(2)}</b></div>
-                <div style="display:flex; justify-content:space-between;"><span>Cash Sales:</span> <b>₱${cashSales.toFixed(2)}</b></div>
-                <div style="display:flex; justify-content:space-between; color:#22c55e; border-top:1px solid #334155; padding-top:4px;"><span>Expected Cash Drawer:</span> <b>₱${expectedDrawer.toFixed(2)}</b></div>
-                <div style="display:flex; justify-content:space-between; margin-top:4px;"><span>Total Shift Sales:</span> <b>₱${totalSales.toFixed(2)}</b></div>
-            </div>
-
-            <button class="modal-btn" style="background: #ef4444; color: #fff; width:100%; margin-bottom:6px; padding:8px;" onclick="closeAndResetShift()">Close Shift & Reset Drawer</button>
-            <button class="modal-btn" style="background: #334155; color: #fff; width:100%; padding:6px;" onclick="closeZReportModal()">Close View</button>
-        `;
-    }
-
-    let zModal = document.getElementById('zReportModal');
-    if (zModal) zModal.style.display = 'flex';
-};
-
-function closeAndResetShift() {
-    if (confirm("Are you sure you want to close this shift and start a new one?")) {
-        currentShift = { active: false, startingCash: 0, startTime: null };
-        localStorage.removeItem('totskie_current_shift');
-        closeZReportModal();
-        showCustomAlert("Shift Closed Successfully!");
-        setTimeout(() => { openOpenShiftModal(); }, 500);
-    }
-}
-
-/* ==========================================
-   BARCODE SCANNER INTEGRATION
-   ========================================== */
-let html5QrcodeScanner = null;
-
-// Hardware / Bluetooth Barcode Scanner Listener
-let barcodeBuffer = '';
-let barcodeTimer = null;
-
-document.addEventListener('keydown', (e) => {
-    // Avoid interfering when typing in normal input fields
-    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
-        return;
-    }
-
-    if (e.key === 'Enter') {
-        if (barcodeBuffer.trim().length > 0) {
-            processScannedBarcode(barcodeBuffer.trim());
-            barcodeBuffer = '';
-        }
-    } else if (e.key.length === 1) {
-        barcodeBuffer += e.key;
-        clearTimeout(barcodeTimer);
-        barcodeTimer = setTimeout(() => { barcodeBuffer = ''; }, 200);
-    }
-});
-
-function processScannedBarcode(barcode) {
-    let items = JSON.parse(localStorage.getItem('totskie_inventory')) || [];
-    let matchedItem = items.find(item => item.barcode === barcode || item.sku === barcode || item.id == barcode);
-    
-    if (matchedItem) {
-        addToCart(matchedItem.id);
-        showCustomAlert(`Added to Cart: ${matchedItem.name}`);
-    } else {
-        showCustomAlert(`Barcode "${barcode}" not found in inventory!`);
-    }
-}
-
-// Camera Scanner Modal Logic
-function openCameraScannerModal() {
-    let modal = document.getElementById('cameraScannerModal');
-    if (!modal) {
-        const modalHtml = `
-        <div class="modal-overlay" id="cameraScannerModal" style="z-index: 999999 !important;">
-            <div class="modal-content" style="width: 320px; text-align: center; z-index: 1000000 !important;">
-                <h3 style="margin-top:0; color:#38bdf8;">📷 Scan Barcode</h3>
-                <div id="reader" style="width: 100%; min-height: 250px; background: #0f172a; border-radius: 8px; overflow: hidden; margin-bottom: 10px;"></div>
-                <button class="modal-btn" style="background: #334155; color: #fff; width:100%; padding:8px;" onclick="closeCameraScannerModal()">Close Camera</button>
-            </div>
-        </div>`;
-        document.body.insertAdjacentHTML('beforeend', modalHtml);
-        modal = document.getElementById('cameraScannerModal');
-    }
-    modal.style.display = 'flex';
-
-    if (typeof Html5QrcodeScanner !== 'undefined') {
-        html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: { width: 200, height: 150 } }, false);
-        html5QrcodeScanner.render((decodedText) => {
-            processScannedBarcode(decodedText);
-            closeCameraScannerModal();
-        }, (error) => {
-            // Ignore scan errors while searching for frame
-        });
-    } else {
-        showCustomAlert("Camera scanner library not loaded. Check internet/local file.");
-    }
-}
-
-function closeCameraScannerModal() {
-    if (html5QrcodeScanner) {
-        html5QrcodeScanner.clear().catch(err => console.error(err));
-    }
-    let modal = document.getElementById('cameraScannerModal');
-    if (modal) modal.style.display = 'none';
-}
-
-/* ==========================================
-   UPDATE ITEM FORM WITH BARCODE & CAMERA BUTTON
-   ========================================== */
-
-// Function to update item modal HTML with Barcode field
-function patchItemModalForm() {
-    let modal = document.getElementById('itemModal');
+function applyDiscount() {
+    const modal = document.getElementById('hybridDiscountModal');
     if (modal) {
-        let form = modal.querySelector('form') || modal.querySelector('.modal-content');
-        if (form && !document.getElementById('itemBarcode')) {
-            let barcodeGroup = document.createElement('div');
-            barcodeGroup.style.margin = "8px 0";
-            barcodeGroup.innerHTML = `
-                <label style="display:block; font-size:12px; color:#cbd5e1; margin-bottom:4px;">Barcode / SKU:</label>
-                <input type="text" id="itemBarcode" placeholder="e.g. 123456" style="width:100%; padding:8px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:14px;">
-            `;
-            let nameInput = document.getElementById('itemName') || form.children[1];
-            if (nameInput && nameInput.parentNode) {
-                nameInput.parentNode.insertBefore(barcodeGroup, nameInput.nextSibling);
-            }
-        }
+        modal.style.display = 'flex';
     }
 }
 
-// Ensure patch is applied when modal opens
-const originalOpenItemModal = window.openItemModal || function(){};
-window.openItemModal = function(editId = null) {
-    if (typeof originalOpenItemModal === 'function') originalOpenItemModal(editId);
-    patchItemModalForm();
-    
-    if (editId) {
-        let items = JSON.parse(localStorage.getItem('totskie_inventory')) || [];
-        let item = items.find(i => i.id == editId);
-        if (item && document.getElementById('itemBarcode')) {
-            document.getElementById('itemBarcode').value = item.barcode || item.sku || '';
-        }
-    } else {
-        if (document.getElementById('itemBarcode')) document.getElementById('itemBarcode').value = '';
+function closeHybridDiscountModal() {
+    const modal = document.getElementById('hybridDiscountModal');
+    if (modal) {
+        modal.style.display = 'none';
     }
-};
+    const input = document.getElementById('manualDiscountInput');
+    if (input) input.value = '';
+}
 
-// Override saveItem to include Barcode
-const originalSaveItem = window.saveItem || function(){};
-window.saveItem = function() {
-    let barcodeVal = document.getElementById('itemBarcode') ? document.getElementById('itemBarcode').value.trim() : '';
+function selectDiscountPreset(val) {
+    selectedDiscountValue = val;
+    const input = document.getElementById('manualDiscountInput');
+    if (input) input.value = val;
+}
+
+function applyManualOrPresetDiscount() {
+    const input = document.getElementById('manualDiscountInput');
+    const val = input ? parseFloat(input.value) : 0;
     
-    // Save process
-    let items = JSON.parse(localStorage.getItem('totskie_inventory')) || [];
-    let name = document.getElementById('itemName').value;
-    let price = parseFloat(document.getElementById('itemPrice').value) || 0;
-    let category = document.getElementById('itemCategory').value;
-    let editId = document.getElementById('editItemId') ? document.getElementById('editItemId').value : null;
-
-    if (!name || price <= 0) {
-        showCustomAlert("Palihog input ug valid Name ug Price!");
+    if (isNaN(val) || val < 0) {
+        alert('Palihog pagbutang og saktong numero.');
         return;
     }
 
-    if (editId) {
-        let idx = items.findIndex(i => i.id == editId);
-        if (idx !== -1) {
-            items[idx].name = name;
-            items[idx].price = price;
-            items[idx].category = category;
-            items[idx].barcode = barcodeVal;
-        }
-    } else {
-        let newItem = {
-            id: Date.now(),
-            name: name,
-            price: price,
-            category: category,
-            barcode: barcodeVal
-        };
-        items.push(newItem);
+    // I-apply ang discount sa UI summary row kung naa
+    const discountRow = document.getElementById('discountRow');
+    const discountText = document.getElementById('discountText');
+    
+    if (discountRow && discountText) {
+        discountRow.style.display = 'flex';
+        discountText.textContent = '-' + val + '%'; // o kaya amount depende sa imong calculation
+    }
+    
+    // Tawga ang existing calculation function kung naa sa app.js
+    if (typeof updateCartSummary === 'function') {
+        updateCartSummary();
     }
 
-    localStorage.setItem('totskie_inventory', JSON.stringify(items));
-    if (typeof renderInventory === 'function') renderInventory();
-    if (typeof renderPOSItems === 'function') renderPOSItems();
-    closeItemModal();
-    showCustomAlert("Item saved successfully with Barcode!");
-};
-
-// Add Camera Scan Button to Header on load
-window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-        let header = document.querySelector('header') || document.querySelector('.top-bar');
-        if (header && !document.getElementById('btnCameraScan')) {
-            let scanBtn = document.createElement('button');
-            scanBtn.id = 'btnCameraScan';
-            scanBtn.style.cssText = "background:#0284c7; color:#fff; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer; margin-left:10px;";
-            scanBtn.innerHTML = "📷 Scan Barcode";
-            scanBtn.onclick = function() { openCameraScannerModal(); };
-            header.appendChild(scanBtn);
-        }
-    }, 800);
-});
-
-/* ==========================================
-   DIRECT OVERRIDE FOR ITEM MODAL HTML WITH BARCODE
-   ========================================== */
-window.openItemModal = function(editId = null) {
-    let modal = document.getElementById('itemModal');
-    if (!modal) {
-        // Kon wala pa ang modal, buhata nato nga kompleto na daan apil ang Barcode field
-        const modalHtml = `
-        <div class="modal-overlay" id="itemModal" style="display:flex; z-index: 999999 !important;">
-            <div class="modal-content" style="width: 400px;">
-                <h3 id="itemModalTitle" style="margin-top:0; color:#38bdf8;">Add / Edit Item</h3>
-                <input type="hidden" id="editItemId">
-                
-                <div style="margin-bottom: 10px;">
-                    <label style="display:block; font-size:12px; color:#cbd5e1; margin-bottom:4px;">Item Name:</label>
-                    <input type="text" id="itemName" placeholder="Enter item name" style="width:100%; padding:8px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:14px; box-sizing:border-box;">
-                </div>
-
-                <div style="margin-bottom: 10px;">
-                    <label style="display:block; font-size:12px; color:#cbd5e1; margin-bottom:4px;">Barcode / SKU:</label>
-                    <input type="text" id="itemBarcode" placeholder="Scan or type barcode (e.g. 123456)" style="width:100%; padding:8px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:14px; box-sizing:border-box;">
-                </div>
-
-                <div style="margin-bottom: 10px;">
-                    <label style="display:block; font-size:12px; color:#cbd5e1; margin-bottom:4px;">Price (₱):</label>
-                    <input type="number" id="itemPrice" placeholder="0.00" style="width:100%; padding:8px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:14px; box-sizing:border-box;">
-                </div>
-
-                <div style="margin-bottom: 15px;">
-                    <label style="display:block; font-size:12px; color:#cbd5e1; margin-bottom:4px;">Category:</label>
-                    <input type="text" id="itemCategory" placeholder="e.g. Drinks, Meals" style="width:100%; padding:8px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:14px; box-sizing:border-box;">
-                </div>
-
-                <div style="display:flex; gap:10px;">
-                    <button class="modal-btn" style="flex:1; background:#22c55e; color:#0f172a; font-weight:bold; padding:10px;" onclick="saveItem()">Save Item</button>
-                    <button class="modal-btn" style="flex:1; background:#334155; color:#fff; padding:10px;" onclick="closeItemModal()">Cancel</button>
-                </div>
-            </div>
-        </div>`;
-        document.body.insertAdjacentHTML('beforeend', modalHtml);
-        modal = document.getElementById('itemModal');
-    }
-
-    modal.style.display = 'flex';
-
-    // Populate data if editing
-    if (editId) {
-        document.getElementById('itemModalTitle').innerText = "Edit Item";
-        let items = JSON.parse(localStorage.getItem('totskie_inventory')) || [];
-        let item = items.find(i => i.id == editId);
-        if (item) {
-            document.getElementById('editItemId').value = item.id;
-            document.getElementById('itemName').value = item.name || '';
-            document.getElementById('itemBarcode').value = item.barcode || item.sku || '';
-            document.getElementById('itemPrice').value = item.price || '';
-            document.getElementById('itemCategory').value = item.category || '';
-        }
-    } else {
-        document.getElementById('itemModalTitle').innerText = "Add New Item";
-        document.getElementById('editItemId').value = '';
-        document.getElementById('itemName').value = '';
-        document.getElementById('itemBarcode').value = '';
-        document.getElementById('itemPrice').value = '';
-        document.getElementById('itemCategory').value = '';
-    }
-};
-
-function closeItemModal() {
-    let modal = document.getElementById('itemModal');
-    if (modal) modal.style.display = 'none';
-}
-
-/* ==========================================
-   ROBUST DOM MUTATION OBSERVER FOR ITEM MODAL
-   ========================================== */
-// Kini nga code mo-monitor kung giunsa pag-abli ang modal ug awtomatiko nga i-inject ang Barcode field kung wala pa!
-const observer = new MutationObserver((mutations) => {
-    let modal = document.getElementById('itemModal') || document.querySelector('.modal');
-    if (modal && modal.style.display !== 'none' && modal.style.display !== '') {
-        // Tan-awon nato kung naa na ba ang barcode input
-        if (!document.getElementById('itemBarcode')) {
-            // Pangitaon nato ang asa ibutang (pananglitan human sa item name o price)
-            let inputs = modal.querySelectorAll('input');
-            if (inputs.length > 0) {
-                let container = inputs[0].parentNode;
-                let barcodeDiv = document.createElement('div');
-                barcodeDiv.className = 'injected-barcode-group';
-                barcodeDiv.style.cssText = 'margin: 8px 0; width: 100%;';
-                barcodeDiv.innerHTML = `
-                    <label style="display:block; font-size:12px; color:#38bdf8; margin-bottom:4px; font-weight:bold;">Barcode / SKU:</label>
-                    <input type="text" id="itemBarcode" placeholder="Scan or type barcode (e.g. 123456)" style="width:100%; padding:8px; border-radius:6px; border:1px solid #38bdf8; background:#0f172a; color:#fff; font-size:14px; box-sizing:border-box;">
-                `;
-                // Isuksok nato human sa unang input
-                inputs[0].parentNode.insertBefore(barcodeDiv, inputs[0].nextSibling);
-            }
-        }
-    }
-});
-
-observer.observe(document.body, { childList: true, subtree: true, attributes: true });
-
-/* ==========================================
-   GUARANTEED BARCODE FIELD INJECTOR FOR ITEM MODAL
-   ========================================== */
-// Bantayan niini kung ablihan ang modal ug siguruha nga naa ang Barcode/SKU input
-setInterval(() => {
-    let modal = document.getElementById('itemModal') || document.querySelector('.modal-overlay[style*="flex"]') || document.querySelector('.modal');
-    if (modal && modal.style.display !== 'none') {
-        // Tan-awon nato kung naay input para sa item name o price sa sulod
-        let nameInput = modal.querySelector('#itemName') || modal.querySelector('input[type="text"]');
-        if (nameInput && !document.getElementById('itemBarcode')) {
-            // Maghimo ta og barcode field container
-            let parentDiv = nameInput.closest('div') || nameInput.parentNode;
-            if (parentDiv) {
-                let barcodeWrapper = document.createElement('div');
-                barcodeWrapper.style.cssText = "margin-top: 10px; margin-bottom: 10px; width: 100%;";
-                barcodeWrapper.innerHTML = `
-                    <label style="display:block; font-size:11px; color:#38bdf8; margin-bottom:4px; font-weight:bold;">Barcode / SKU:</label>
-                    <input type="text" id="itemBarcode" placeholder="Scan or type barcode (e.g. 123456)" style="width:100%; padding:8px; border-radius:6px; border:1px solid #38bdf8; background:#0f172a; color:#fff; font-size:13px; box-sizing:border-box;">
-                `;
-                parentDiv.parentNode.insertBefore(barcodeWrapper, parentDiv.nextSibling);
-            }
-        }
-    }
-}, 300);
-
-/* ==========================================
-   HYBRID DISCOUNT SYSTEM LOGIC
-   ========================================== */
-window.currentDiscount = {
-    label: '',
-    value: 0,
-    type: 'none' // 'percent' or 'fixed'
-};
-
-function openDiscountModal() {
-    document.getElementById('discountModal').style.display = 'flex';
-}
-
-function closeDiscountModal() {
-    document.getElementById('discountModal').style.display = 'none';
-}
-
-function applyPresetDiscount(label, val, type) {
-    window.currentDiscount = { label: label, value: val, type: type };
-    closeDiscountModal();
-    if(typeof updateCartUI === 'function') updateCartUI();
-    if(typeof calculateTotal === 'function') calculateTotal();
-    alert("Discount Applied: " + label);
-}
-
-function applyCustomDiscount() {
-    const type = document.getElementById('customDiscountType').value;
-    const val = parseFloat(document.getElementById('customDiscountVal').value) || 0;
-    let label = document.getElementById('customDiscountLabel').value.trim();
-
-    if (val <= 0) {
-        alert("Palihug pag-enter og sakto nga discount value.");
-        return;
-    }
-
-    if (!label) {
-        label = type === 'percent' ? `Custom ${val}%` : `Custom ₱${val}`;
-    }
-
-    window.currentDiscount = { label: label, value: val, type: type };
-    closeDiscountModal();
-    if(typeof updateCartUI === 'function') updateCartUI();
-    if(typeof calculateTotal === 'function') calculateTotal();
-    alert("Applied: " + label);
-}
-
-function removeDiscount() {
-    window.currentDiscount = { label: '', value: 0, type: 'none' };
-    closeDiscountModal();
-    if(typeof updateCartUI === 'function') updateCartUI();
-    if(typeof calculateTotal === 'function') calculateTotal();
-    alert("Discount removed.");
-}
-
-function getDiscountAmount(subtotal) {
-    if (!window.currentDiscount || window.currentDiscount.type === 'none') return 0;
-    if (window.currentDiscount.type === 'percent') {
-        return subtotal * (window.currentDiscount.value / 100);
-    } else if (window.currentDiscount.type === 'fixed') {
-        return Math.min(subtotal, window.currentDiscount.value);
-    }
-    return 0;
+    closeHybridDiscountModal();
 }
