@@ -804,9 +804,9 @@ function applyManualOrPresetDiscount() {
         discountPercent = val;
     }
 
-    // Tawga ang main cart summary updater para ma-recalculate ang total ug ma-display ang discount row
-    if (typeof updateCartSummary === 'function') {
-        updateCartSummary();
+    // Tawga ang updateCart aron ma-refresh dayon ang UI display ug mga totals
+    if (typeof updateCart === 'function') {
+        updateCart();
     }
 
     closeHybridDiscountModal();
