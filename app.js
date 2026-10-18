@@ -1127,3 +1127,79 @@ function completeKotOrder(index) {
   activeKitchenOrders.splice(index, 1);
   renderKotOrders();
 }
+
+
+// --- Camera Barcode Scanner Logic ---
+let html5QrCode = null;
+
+function openScannerModal() {
+  document.getElementById('scannerModal').style.display = 'flex';
+  
+  // Make sure html5-qrcode library is loaded, if not load it dynamically
+  if (typeof Html5Qrcode === 'undefined') {
+    let script = document.createElement('script');
+    script.src = "https://unpkg.com/html5-qrcode";
+    script.onload = function() {
+      startScannerCamera();
+    };
+    document.head.appendChild(script);
+  } else {
+    startScannerCamera();
+  }
+}
+
+function startScannerCamera() {
+  if (!html5QrCode) {
+    html5QrCode = new Html5Qrcode("reader");
+  }
+  
+  const config = { fps: 10, qrbox: { width: 250, height: 150 } };
+  
+  html5QrCode.start(
+    { facingMode: "environment" }, 
+    config, 
+    onScanSuccess, 
+    onScanFailure
+  ).catch(err => {
+    console.error("Error starting scanner:", err);
+    alert("Dili ma-access ang camera. Siguruha nga gihatagan og permission ang browser.");
+  });
+}
+
+function onScanSuccess(decodedText, decodedResult) {
+  console.log(`Code matched = ${decodedText}`, decodedResult);
+  // Close scanner and process the scanned barcode/item
+  closeScannerModal();
+  handleScannedBarcode(decodedText);
+}
+
+function onScanFailure(error) {
+  // Handle scan failure, usually ignore to keep scanning
+}
+
+function closeScannerModal() {
+  if (html5QrCode && html5QrCode.isScanning) {
+    html5QrCode.stop().then(() => {
+      document.getElementById('scannerModal').style.display = 'none';
+    }).catch(err => {
+      console.error("Failed to stop scanner", err);
+      document.getElementById('scannerModal').style.display = 'none';
+    });
+  } else {
+    document.getElementById('scannerModal').style.display = 'none';
+  }
+}
+
+function handleScannedBarcode(code) {
+  // Search product by barcode or SKU in cart/items
+  if (typeof cart !== 'undefined' && typeof products !== 'undefined') {
+    let found = products.find(p => p.barcode === code || p.id === code);
+    if (found) {
+      addToCart(found.id);
+    } else {
+      alert("Wala makit-an nga produkto para sa barcode: " + code);
+    }
+  } else {
+    alert("Scanned Code: " + code);
+  }
+}
