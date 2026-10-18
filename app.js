@@ -119,7 +119,11 @@ function renderProducts(items) {
     card.className = 'product-card';
     const catObj = categories.find(c => c.name === p.category);
     card.style.setProperty('--cat-color', catObj ? catObj.color : '#3b82f6');
-    card.onclick = () => addToCart(p.id);
+    card.onclick = (e) => {
+    e.stopPropagation();
+    addToCart(p.id);
+  };
+  card.style.cursor = 'pointer';
 
     let stockClass = p.stock <= 5 ? 'product-stock low' : 'product-stock';
     let stockText = p.stock <= 5 ? `⚠️ Low: ${p.stock}` : `Stock: ${p.stock}`;
