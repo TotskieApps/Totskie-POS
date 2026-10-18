@@ -799,16 +799,12 @@ function applyManualOrPresetDiscount() {
         return;
     }
 
-    // I-apply ang discount sa UI summary row kung naa
-    const discountRow = document.getElementById('discountRow');
-    const discountText = document.getElementById('discountText');
-    
-    if (discountRow && discountText) {
-        discountRow.style.display = 'flex';
-        discountText.textContent = '-' + val + '%'; // o kaya amount depende sa imong calculation
+    // I-update ang global discount variable sa system
+    if (typeof discountPercent !== 'undefined') {
+        discountPercent = val;
     }
-    
-    // Tawga ang existing calculation function kung naa sa app.js
+
+    // Tawga ang main cart summary updater para ma-recalculate ang total ug ma-display ang discount row
     if (typeof updateCartSummary === 'function') {
         updateCartSummary();
     }
