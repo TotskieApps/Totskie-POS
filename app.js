@@ -1057,3 +1057,73 @@ function confirmModifiers() {
   closeModifierModal();
   renderCart();
 }
+
+
+// --- Kitchen Order Ticket (KOT) Logic ---
+let activeKitchenOrders = [];
+
+// Hook into checkout/payment to send order to KOT automatically
+function sendOrderToKitchen(orderData) {
+  activeKitchenOrders.unshift({
+    id: 'KOT-' + Math.floor(1000 + Math.random() * 9000),
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    items: orderData.items,
+    status: 'Pending'
+  });
+}
+
+function openKotModal() {
+  renderKotOrders();
+  document.getElementById('kotModal').style.display = 'flex';
+}
+
+function closeKotModal() {
+  document.getElementById('kotModal').style.display = 'none';
+}
+
+function renderKotOrders() {
+  let container = document.getElementById('kotOrdersList');
+  if (activeKitchenOrders.length === 0) {
+    container.innerHTML = '<p style="text-align:center; color:#6b7280; padding:20px;">No active kitchen orders right now.</p>';
+    return;
+  }
+
+  container.innerHTML = "";
+  activeKitchenOrders.forEach((order, index) => {
+    let itemsHtml = "";
+    order.items.forEach(item => {
+      let modsHtml = "";
+      if (item.modifiers && item.modifiers.length > 0) {
+        modsHtml = `<ul style="margin: 4px 0 0 15px; padding:0; font-size:12px; color:#4b5563;">`;
+        item.modifiers.forEach(m => {
+          modsHtml += `<li>• ${m.group}: <b>${m.name}</b></li>`;
+        });
+        modsHtml += `</ul>`;
+      }
+      itemsHtml += `
+        <div style="padding: 6px 0; border-bottom: 1px dashed #e5e7eb;">
+          <div style="display:flex; justify-content:space-between; font-weight:bold;">
+            <span>${item.qty}x ${item.name}</span>
+          </div>
+          ${modsHtml}
+        </div>`;
+    });
+
+    container.innerHTML += `
+      <div style="background:#f9fafb; border:1px solid #e5e7eb; border-left:4px solid #d97706; padding:12px; border-radius:8px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:13px;">
+          <b style="color:#d97706;">${order.id}</b>
+          <span style="color:#6b7280;">${order.time}</span>
+        </div>
+        <div>${itemsHtml}</div>
+        <div style="margin-top:10px; display:flex; justify-content:flex-end; gap:8px;">
+          <button onclick="completeKotOrder(${index})" style="padding:6px 12px; background:#16a34a; color:white; border:none; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">Mark as Done</button>
+        </div>
+      </div>`;
+  });
+}
+
+function completeKotOrder(index) {
+  activeKitchenOrders.splice(index, 1);
+  renderKotOrders();
+}
