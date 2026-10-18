@@ -1162,3 +1162,67 @@ setInterval(() => {
         }
     }
 }, 300);
+
+/* ==========================================
+   HYBRID DISCOUNT SYSTEM LOGIC
+   ========================================== */
+window.currentDiscount = {
+    label: '',
+    value: 0,
+    type: 'none' // 'percent' or 'fixed'
+};
+
+function openDiscountModal() {
+    document.getElementById('discountModal').style.display = 'flex';
+}
+
+function closeDiscountModal() {
+    document.getElementById('discountModal').style.display = 'none';
+}
+
+function applyPresetDiscount(label, val, type) {
+    window.currentDiscount = { label: label, value: val, type: type };
+    closeDiscountModal();
+    if(typeof updateCartUI === 'function') updateCartUI();
+    if(typeof calculateTotal === 'function') calculateTotal();
+    alert("Discount Applied: " + label);
+}
+
+function applyCustomDiscount() {
+    const type = document.getElementById('customDiscountType').value;
+    const val = parseFloat(document.getElementById('customDiscountVal').value) || 0;
+    let label = document.getElementById('customDiscountLabel').value.trim();
+
+    if (val <= 0) {
+        alert("Palihug pag-enter og sakto nga discount value.");
+        return;
+    }
+
+    if (!label) {
+        label = type === 'percent' ? `Custom ${val}%` : `Custom ₱${val}`;
+    }
+
+    window.currentDiscount = { label: label, value: val, type: type };
+    closeDiscountModal();
+    if(typeof updateCartUI === 'function') updateCartUI();
+    if(typeof calculateTotal === 'function') calculateTotal();
+    alert("Applied: " + label);
+}
+
+function removeDiscount() {
+    window.currentDiscount = { label: '', value: 0, type: 'none' };
+    closeDiscountModal();
+    if(typeof updateCartUI === 'function') updateCartUI();
+    if(typeof calculateTotal === 'function') calculateTotal();
+    alert("Discount removed.");
+}
+
+function getDiscountAmount(subtotal) {
+    if (!window.currentDiscount || window.currentDiscount.type === 'none') return 0;
+    if (window.currentDiscount.type === 'percent') {
+        return subtotal * (window.currentDiscount.value / 100);
+    } else if (window.currentDiscount.type === 'fixed') {
+        return Math.min(subtotal, window.currentDiscount.value);
+    }
+    return 0;
+}
