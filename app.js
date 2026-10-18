@@ -402,6 +402,9 @@ function confirmAndProcessPayment() {
   if (selectedPaymentMethod === 'Cash') {
     let tendered = parseFloat(document.getElementById('cashTenderedInput').value) || 0;
     if (tendered < grandTotal) { showCustomAlert("Cash tendered is less than the total amount due!"); return; }
+    window.currentTendered = tendered;
+  } else {
+    window.currentTendered = 0;
   }
   closePaymentModal();
   processPaymentFinal(grandTotal);
