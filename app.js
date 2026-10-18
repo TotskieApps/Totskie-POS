@@ -1203,3 +1203,33 @@ function handleScannedBarcode(code) {
     alert("Scanned Code: " + code);
   }
 }
+
+
+// --- Fix Add To Cart / Menu Item Click ---
+function addToCart(productId) {
+  console.log("Adding product to cart:", productId);
+  if (typeof products === 'undefined' || typeof cart === 'undefined') {
+    console.error("Products or cart array is missing!");
+    alert("Error: Wala ma-load ang mga produkto.");
+    return;
+  }
+  
+  let product = products.find(p => p.id === productId || p.id == productId);
+  if (!product) {
+    console.error("Product not found for ID:", productId);
+    return;
+  }
+  
+  let existing = cart.find(item => item.id === product.id);
+  if (existing) {
+    existing.quantity += 1;
+  } else {
+    cart.push({ ...product, quantity: 1 });
+  }
+  
+  if (typeof updateCartDisplay === 'function') {
+    updateCartDisplay();
+  } else {
+    console.warn("updateCartDisplay function not found, check UI rendering.");
+  }
+}
