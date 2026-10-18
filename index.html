@@ -199,6 +199,17 @@
         <div style="font-size: 16px; font-weight: 800; color: #22c55e; margin-bottom: 6px;" id="payModalTotal">₱0.00</div>
         <label style="font-size: 9px; color: #94a3b8;">Cash Tendered:</label>
         <input type="number" id="cashTenderedInput" class="custom-input" placeholder="0.00" oninput="calculateChange()" style="font-size: 14px; font-weight: bold; color: #38bdf8;">
+        
+        <!-- Quick Cash Presets Grid -->
+        <div class="quick-cash-grid">
+          <button type="button" class="quick-cash-btn exact-btn" onclick="setExactCash()">Exact</button>
+          <button type="button" class="quick-cash-btn" onclick="setPresetCash(20)">₱20</button>
+          <button type="button" class="quick-cash-btn" onclick="setPresetCash(50)">₱50</button>
+          <button type="button" class="quick-cash-btn" onclick="setPresetCash(100)">₱100</button>
+          <button type="button" class="quick-cash-btn" onclick="setPresetCash(200)">₱200</button>
+          <button type="button" class="quick-cash-btn" onclick="setPresetCash(500)">₱500</button>
+          <button type="button" class="quick-cash-btn" onclick="setPresetCash(1000)">₱1000</button>
+        </div>
         <div style="display: flex; justify-content: space-between; font-size: 11px; margin-top: 4px; background: #0f172a; padding: 6px; border-radius: 4px; border: 1px solid #334155;">
           <span style="color: #94a3b8;">Change Due:</span>
           <span style="color: #22c55e; font-weight: 800;" id="changeDisplay">₱0.00</span>

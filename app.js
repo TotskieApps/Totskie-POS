@@ -827,3 +827,24 @@ function applyManualOrPresetDiscount() {
 
     closeHybridDiscountModal();
 }
+
+// Quick Cash Preset Helper Functions
+function setExactCash() {
+  let modalTotalElem = document.getElementById('payModalTotal');
+  if (modalTotalElem) {
+    let cleanTotal = parseFloat(modalTotalElem.innerText.replace(/[^0-9.]/g, '')) || 0;
+    let inputElem = document.getElementById('cashTenderedInput');
+    if (inputElem) {
+      inputElem.value = cleanTotal.toFixed(2);
+      calculateChange();
+    }
+  }
+}
+
+function setPresetCash(amount) {
+  let inputElem = document.getElementById('cashTenderedInput');
+  if (inputElem) {
+    inputElem.value = amount.toFixed(2);
+    calculateChange();
+  }
+}

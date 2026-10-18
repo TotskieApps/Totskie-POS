@@ -125,174 +125,34 @@ body { background-color: #0f172a; color: #f8fafc; height: 100vh; height: 100dvh;
   .cart-section { width: 100%; flex: 1; height: auto; border-left: none; border-top: 2px solid #334155; }
 }
 
-/* Exact Totskie POS Modal Layer Fix */
-.modal-overlay {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    z-index: 99980 !important;
-    display: none; /* Sunda ang inyong orihinal nga display logic kung gi-toggle sa JS */
-    align-items: center !important;
-    justify-content: center !important;
+/* Quick Cash Preset Buttons */
+.quick-cash-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 6px 0;
 }
 
-.modal-overlay[style*="display: flex"], 
-.modal-overlay[style*="display:block"] {
-    display: flex !important;
+.quick-cash-btn {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #38bdf8;
+  padding: 5px 2px;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
-.modal-content {
-    position: relative !important;
-    z-index: 99999 !important;
+.quick-cash-btn:active {
+  background: #0284c7;
+  color: #ffffff;
+  transform: scale(0.96);
 }
 
-/* Exact Totskie POS Modal Layer Fix */
-.modal-overlay {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    z-index: 99980 !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-.modal-overlay[style*="display: flex"], 
-.modal-overlay[style*="display:block"] {
-    display: flex !important;
-}
-
-.modal-content {
-    position: relative !important;
-    z-index: 99999 !important;
-}
-
-/* Exact Totskie POS Modal Layer Fix */
-.modal-overlay {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    z-index: 99980 !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-.modal-overlay[style*="display: flex"], 
-.modal-overlay[style*="display:block"] {
-    display: flex !important;
-}
-
-.modal-content {
-    position: relative !important;
-    z-index: 99999 !important;
-}
-
-/* Ultimate Fix: Force Modal Content on Top and Proper Overlay Background */
-.modal-overlay {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    background: rgba(0, 0, 0, 0.75) !important;
-    z-index: 99990 !important;
-    display: none;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-.modal-overlay[style*="display: flex"], 
-.modal-overlay[style*="display:block"] {
-    display: flex !important;
-}
-
-.modal-content {
-    position: relative !important;
-    background: #1e293b !important;
-    color: #f8fafc !important;
-    border-radius: 12px !important;
-    padding: 20px !important;
-    z-index: 99999 !important;
-    box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.5) !important;
-}
-
-/* Fix: Make Alert and Confirm Modals Stack Above Payment/Other Modals */
-#customAlertModal, #customConfirmModal {
-    z-index: 999999 !important;
-}
-
-#customAlertModal .modal-content, #customConfirmModal .modal-content {
-    z-index: 1000000 !important;
-    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.8) !important;
-}
-
-/* ==========================================
-   LANDSCAPE TABLET MODAL FIXES
-   ========================================== */
-.modal-overlay {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(15, 23, 42, 0.8);
-    backdrop-filter: blur(4px);
-    z-index: 999999 !important;
-    align-items: center;
-    justify-content: center;
-    padding: 10px;
-    box-sizing: border-box;
-}
-
-.modal-content {
-    background: #1e293b;
-    border: 1px solid #334155;
-    border-radius: 12px;
-    padding: 16px;
-    width: 90%;
-    max-width: 480px;
-    max-height: 85vh; /* Dili molapas sa screen height sa tablet */
-    overflow-y: auto; /* Mag-scrollbar sa sulod kon taas ang content */
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
-    color: #f8fafc;
-    box-sizing: border-box;
-}
-
-/* Make scrollbar smooth and dark styled */
-.modal-content::-webkit-scrollbar {
-    width: 6px;
-}
-.modal-content::-webkit-scrollbar-thumb {
-    background: #475569;
-    border-radius: 4px;
-}
-
-/* ==========================================
-   FIX MODAL & NOTIFICATION Z-INDEX LAYERING
-   ========================================== */
-.modal-overlay, div[id*="Modal"], .modal {
-    z-index: 999999 !important;
-}
-/* Siguraduha nga ang mga alert/notification anaa sa kinatas-an */
-.custom-alert, .toast-notification, div[id*="Alert"] {
-    z-index: 1000000 !important;
-}
-
-/* ==========================================
-   CLEAN Z-INDEX LAYERING FIX FOR MODALS & ALERTS
-   ========================================== */
-/* Standard Modals (Payment, Items, etc.) */
-.modal-overlay, .modal, div[id*="Modal"] {
-    z-index: 1000 !important;
-}
-
-/* System Notifications, Confirmations, Toasts & Alerts - Kinahanglan naa sa kinatas-an */
-.custom-alert, .toast-notification, .notification, div[id*="Alert"], div[id*="Toast"], div[id*="Confirm"], .swal2-container {
-    z-index: 99999 !important;
+.quick-cash-btn.exact-btn {
+  background: #059669;
+  color: #ffffff;
+  border-color: #10b981;
 }
