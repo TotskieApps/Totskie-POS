@@ -117,24 +117,28 @@ function renderProducts(items) {
   items.forEach(p => {
     const card = document.createElement('div');
     card.className = 'product-card';
+    card.style.cursor = 'pointer';
+    
     const catObj = categories.find(c => c.name === p.category);
     card.style.setProperty('--cat-color', catObj ? catObj.color : '#3b82f6');
-    card.onclick = (e) => {
-    e.stopPropagation();
-    addToCart(p.id);
-  };
-  card.style.cursor = 'pointer';
 
     let stockClass = p.stock <= 5 ? 'product-stock low' : 'product-stock';
     let stockText = p.stock <= 5 ? `⚠️ Low: ${p.stock}` : `Stock: ${p.stock}`;
 
     card.innerHTML = `
-      <div class="product-name">${p.name}</div>
-      <div class="product-footer">
+      <div class="product-name" style="pointer-events: none;">${p.name}</div>
+      <div class="product-footer" style="pointer-events: none;">
         <div class="product-price">₱${p.price.toFixed(2)}</div>
         <div class="${stockClass}">${stockText}</div>
       </div>
     `;
+    
+    // Bind click securely using dataset and direct event listener
+    card.addEventListener('click', () => {
+      console.log("Card clicked for product ID:", p.id);
+      addToCart(p.id);
+    });
+
     grid.appendChild(card);
   });
 }
