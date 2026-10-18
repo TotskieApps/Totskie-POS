@@ -47,7 +47,12 @@
       <div class="category-tabs" id="categoryTabs"></div>
 
       <div class="search-row">
-        <input type="text" id="searchBox" class="search-box" placeholder="🔍 Scan Barcode or Search item..." onkeyup="filterProducts()" onkeydown="handleBarcodeScan(event)">
+        <div style="display: flex; gap: 8px; align-items: center; width: 100%;">
+      <input type="text" id="searchBox" class="search-box" placeholder="🔍 Scan Barcode or Search item..." onkeyup="filterProducts()" onkeydown="handleBarcodeScan(event)" style="flex: 1;">
+      <button onclick="openCameraScanner()" style="padding: 10px 14px; background: #2563eb; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 4px; white-space: nowrap;">
+        📷 Scan
+      </button>
+    </div>
         <button class="custom-item-btn" onclick="openCustomModal()">+ Custom Item</button>
       </div>
 
@@ -426,6 +431,18 @@
         </div>
     </div>
 </div>
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+<!-- Camera Scanner Modal -->
+<div id="cameraModal" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; justify-content:center; align-items:center; flex-direction:column;">
+  <div style="background:white; padding:16px; border-radius:12px; max-width:400px; width:90%; text-align:center; position:relative;">
+    <h3 style="margin-top:0;">📷 Scan Item Barcode</h3>
+    <div id="interactive" style="width:100%; min-height:250px; background:#000; border-radius:8px; overflow:hidden;"></div>
+    <div id="scanResultStatus" style="margin: 10px 0; font-size: 14px; font-weight: bold; color: #4b5563;">Point camera at barcode</div>
+    <button onclick="closeCameraScanner()" style="width:100%; padding:10px; background:#ef4444; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Close Camera</button>
+  </div>
+</div>
+
 </body>
 
 </html>

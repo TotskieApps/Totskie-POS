@@ -898,3 +898,62 @@ function handleBarcodeScan(event) {
     }
   }
 }
+
+
+// Camera Barcode Scanner Logic
+let html5QrCodeScanner = null;
+
+function openCameraScanner() {
+  document.getElementById('cameraModal').style.display = 'flex';
+  document.getElementById('scanResultStatus').innerText = "Point camera at barcode";
+  document.getElementById('scanResultStatus').style.color = "#4b5563";
+
+  if (!html5QrCodeScanner) {
+    html5QrCodeScanner = new Html5Qrcode("interactive");
+  }
+
+  const config = { fps: 10, qrbox: { width: 250, height: 150 } };
+  
+  html5QrCodeScanner.start(
+    { facingMode: "environment" }, 
+    config, 
+    (decodedText) => {
+      // Success scan
+      let code = decodedText.trim().toLowerCase();
+      document.getElementById('scanResultStatus').innerText = "Scanned: " + decodedText;
+      document.getElementById('scanResultStatus').style.color = "#16a34a";
+
+      let found = products.find(p => 
+        (p.barcode && p.barcode.toLowerCase() === code) || 
+        p.name.toLowerCase() === code
+      );
+
+      if (found) {
+        addToCart(found.id);
+        if (navigator.vibrate) navigator.vibrate(100); // Haptic feedback
+        closeCameraScanner();
+      } else {
+        document.getElementById('scanResultStatus').innerText = "No product found for code: " + decodedText;
+        document.getElementById('scanResultStatus').style.color = "#dc2626";
+      }
+    },
+    (errorMessage) => {
+      // scanning... ignore frame errors
+    }
+  ).catch(err => {
+    alert("Camera access error: " + err);
+    closeCameraScanner();
+  });
+}
+
+function closeCameraScanner() {
+  if (html5QrCodeScanner) {
+    html5QrCodeScanner.stop().then(() => {
+      document.getElementById('cameraModal').style.display = 'none';
+    }).catch(err => {
+      document.getElementById('cameraModal').style.display = 'none';
+    });
+  } else {
+    document.getElementById('cameraModal').style.display = 'none';
+  }
+}
