@@ -749,7 +749,20 @@ function processPaymentFinal(grandTotal) {
 
   lastReceiptText = textLines.join("\n");
 
-  document.getElementById('receiptTotal').innerText = `₱${grandTotal.toFixed(2)}`;
+  
+    let receiptSubtotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+    let receiptDiscAmount = (receiptSubtotal * discountPercent) / 100;
+    let paymentDetailsText = `Payment: ${selectedPaymentMethod}`;
+    if (selectedPaymentMethod === 'Cash' && typeof currentTendered !== 'undefined') {
+        let changeAmt = currentTendered - grandTotal;
+        paymentDetailsText += ` | Tendered: ₱${currentTendered.toFixed(2)} | Change: ₱${changeAmt >= 0 ? changeAmt.toFixed(2) : '0.00'}`;
+    }
+    if (discountPercent > 0) {
+        paymentDetailsText += ` | Discount (${discountPercent}%): -₱${receiptDiscAmount.toFixed(2)}`;
+    }
+    document.getElementById('receiptPaymentDetails').innerText = paymentDetailsText;
+    document.getElementById('receiptTotal').innerText = `₱${grandTotal.toFixed(2)}`;
+
   document.getElementById('receiptModal').style.display = 'flex';
 }
 
