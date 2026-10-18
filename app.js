@@ -1,3 +1,23 @@
+
+// --- TOTSKIE HYBRID DISCOUNT OVERRIDE ---
+document.addEventListener('DOMContentLoaded', () => {
+    const discountBtns = document.querySelectorAll('button');
+    discountBtns.forEach(btn => {
+        if(btn.innerText.toLowerCase().includes('discount')) {
+            // Tangtangon ang daang onclick ug i-replace sa modal opener
+            btn.onclick = function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if(typeof openDiscountModal === 'function') {
+                    openDiscountModal();
+                } else {
+                    alert('Modal function loading...');
+                }
+            };
+        }
+    });
+});
+
 const defaultStore = {
   name: "TOTSKIE TECH",
   address: "Palompon, Leyte",
