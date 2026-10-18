@@ -104,16 +104,14 @@
 
   <!-- MODALS -->
   <div class="modal-overlay" id="customAlertModal">
-    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-      <div class="receipt-header" style="color: #22c55e;">System Notification</div>
+    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">System Notification</div>
       <div style="font-size: 11px; color: #f8fafc; padding: 6px 0;" id="customAlertMessage">Alert message here</div>
       <button class="modal-btn" onclick="closeCustomAlert()">OK</button>
     </div>
   </div>
 
   <div class="modal-overlay" id="customConfirmModal">
-    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-      <div class="receipt-header" style="color: #f59e0b;">Confirmation Required</div>
+    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">Confirmation Required</div>
       <div style="font-size: 11px; color: #f8fafc; padding: 6px 0;" id="customConfirmMessage">Are you sure?</div>
       <div style="display: flex; gap: 6px; margin-top: 4px;">
         <button class="modal-btn" style="background: #334155; color: #fff; flex: 1;" onclick="closeCustomConfirm(false)">Cancel</button>
@@ -123,8 +121,7 @@
   </div>
 
   <div class="modal-overlay" id="customerModal">
-    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-      <div class="receipt-header">Change Customer Name</div>
+    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">Change Customer Name</div>
       <label style="font-size: 9px; color: #94a3b8;">Customer Name / Table #:</label>
       <input type="text" id="inputCustomerName" class="custom-input" placeholder="e.g. John Doe or Table 4">
       <div style="display: flex; gap: 6px; margin-top: 4px;">
@@ -135,8 +132,7 @@
   </div>
 
   <div class="modal-overlay" id="noteModal">
-    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-      <div class="receipt-header">Add Order Note</div>
+    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">Add Order Note</div>
       <label style="font-size: 9px; color: #94a3b8;">Kitchen Instructions / Note:</label>
       <input type="text" id="inputOrderNote" class="custom-input" placeholder="e.g. Less spicy, extra rice">
       <div style="display: flex; gap: 6px; margin-top: 4px;">
@@ -147,8 +143,7 @@
   </div>
 
   <div class="modal-overlay" id="zReportModal">
-    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-      <div class="receipt-header">Shift Z-Report / Cash Drawer</div>
+    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">Shift Z-Report / Cash Drawer</div>
       <div style="font-size: 9px; color: #94a3b8; text-align: center; margin-bottom: 4px;">Daily Cash Drawer Summary & Sales Breakdown:</div>
       <div style="background: #0f172a; padding: 8px; border-radius: 6px; border: 1px solid #334155; display: flex; flex-direction: column; gap: 4px; font-size: 10px;">
         <div style="display: flex; justify-content: space-between;">
@@ -177,8 +172,7 @@
   </div>
 
   <div class="modal-overlay" id="kdsModal">
-    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-      <div class="receipt-header">Kitchen Display System (KDS)</div>
+    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">Kitchen Display System (KDS)</div>
       <div style="font-size: 9px; color: #94a3b8; text-align: center; margin-bottom: 4px;">Live incoming orders for kitchen preparation:</div>
       <div class="kds-grid" id="kdsContainer" style="max-height: 320px; overflow-y: auto;">
         <div class="cart-empty">No active kitchen orders</div>
@@ -188,8 +182,7 @@
   </div>
 
   <div class="modal-overlay" id="paymentModal">
-    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-      <div class="receipt-header">Select Payment Method</div>
+    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">Select Payment Method</div>
       <div class="pay-method-grid">
         <div class="pay-method-tab active" id="tabCash" onclick="switchPaymentMethod('Cash')">💵 Cash</div>
         <div class="pay-method-tab" id="tabGcash" onclick="switchPaymentMethod('GCash')">📱 GCash / QR</div>
@@ -220,8 +213,7 @@
   </div>
 
   <div class="modal-overlay" id="settingsModal">
-    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-      <div class="receipt-header">Store Settings & Cash Drawer</div>
+    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">Store Settings & Cash Drawer</div>
       <label style="font-size: 9px; color: #94a3b8;">Store Name:</label>
       <input type="text" id="settingStoreName" class="custom-input" placeholder="Totskie Tech Solution">
       <label style="font-size: 9px; color: #94a3b8;">Store Address / Branch:</label>
@@ -251,8 +243,7 @@
   </div>
 
   <div class="modal-overlay" id="salesHistoryModal">
-    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-      <div class="receipt-header">Receipts & Sales History</div>
+    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">Receipts & Sales History</div>
       <div style="background: #0f172a; border: 1px solid #334155; padding: 8px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
         <div>
           <div style="font-size: 9px; color: #94a3b8;">Total Revenue Today</div>
@@ -278,8 +269,7 @@
 
   <!-- ITEM & CATEGORY MANAGER MODAL -->
   <div class="modal-overlay" id="itemManagerModal">
-    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-      <div class="receipt-header">Items & Inventory Management</div>
+    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">Items & Inventory Management</div>
       <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
         <span style="font-size: 10px; color: #94a3b8;">Manage menu & stock levels:</span>
         <div style="display: flex; gap: 4px;">
@@ -335,8 +325,7 @@
   </div>
 
   <div class="modal-overlay" id="heldModal">
-    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-      <div class="receipt-header">Saved Tickets / Held Orders</div>
+    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">Saved Tickets / Held Orders</div>
       <div class="receipt-body" id="heldOrdersList">
         <div class="cart-empty">No held orders found</div>
       </div>
@@ -345,8 +334,7 @@
   </div>
 
   <div class="modal-overlay" id="customModal">
-    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-      <div class="receipt-header">Add Custom Item</div>
+    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">Add Custom Item</div>
       <input type="text" id="customName" class="custom-input" placeholder="Item Name (e.g. Service Fee)">
       <div class="numpad-display" id="numpadDisplay">₱0.00</div>
       <div class="numpad-grid">
@@ -371,8 +359,7 @@
   </div>
 
   <div class="modal-overlay" id="receiptModal">
-    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-      <div class="receipt-header" id="receiptStoreHeader" style="border-bottom: 1px dashed #000; color: #000; font-size: 13px;">Totskie POS System</div>
+    <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">Totskie POS System</div>
       <div style="text-align: center; font-size: 8px; color: #555; margin-bottom: 6px;" id="receiptStoreSub">Palompon, Leyte</div>
       <div class="receipt-body" id="receiptBody" style="color: #000;"></div>
       <div style="border-top: 1px dashed #000; margin-top: 6px; padding-top: 4px; display: flex; justify-content: space-between; font-size: 11px; font-weight: bold;">
@@ -395,9 +382,8 @@
 </html>
 
 <!-- Discount Selection Modal -->
-<div id="discountModal" class="modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.7); display:flex; align-items:center; justify-content:center; z-index:9999; box-sizing:border-box; padding:15px;">
-  <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:20px; border-radius:12px; width:100%; max-width:360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;
-    <h3 style="margin-top:0; border-bottom:1px solid #334155; padding-bottom:10px;">Select Discount</h3>
+<div id="discountModal" class="modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.7); align-items:center; justify-content:center; z-index:9999; box-sizing:border-box; padding:15px;">
+  <div class="modal-content" style="background:#1e293b; color:#f8fafc; padding:15px; border-radius:10px; width:100%; max-width:300px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); box-sizing:border-box; margin:auto;">Select Discount</h3>
     
     <p style="font-size:0.9rem; color:#94a3b8; margin-bottom:10px;">Preset Discounts:</p>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:15px;">
