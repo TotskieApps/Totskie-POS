@@ -380,6 +380,27 @@ function switchPaymentMethod(method) {
   }
 }
 function calculateChange() {
+  // Auto enable/disable Confirm button based on cash tendered vs grand total
+  let confirmBtn = document.querySelector('button[onclick="confirmAndProcessPayment()"]');
+  if (confirmBtn && document.getElementById('tabCash').classList.contains('active')) {
+    let subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+    let discAmount = (subtotal * discountPercent) / 100;
+    let taxableBase = subtotal - discAmount;
+    let taxAmount = storeInfo.enableTax ? taxableBase * 0.12 : 0;
+    let serviceAmount = storeInfo.enableService ? taxableBase * 0.05 : 0;
+    let grandTotal = taxableBase + taxAmount + serviceAmount;
+    
+    let tendered = parseFloat(document.getElementById('cashTenderedInput').value) || 0;
+    if (tendered < grandTotal) {
+      confirmBtn.disabled = true;
+      confirmBtn.style.opacity = '0.5';
+      confirmBtn.style.cursor = 'not-allowed';
+    } else {
+      confirmBtn.disabled = false;
+      confirmBtn.style.opacity = '1';
+      confirmBtn.style.cursor = 'pointer';
+    }
+  }
   let subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
   let discAmount = (subtotal * discountPercent) / 100;
   let taxableBase = subtotal - discAmount;
