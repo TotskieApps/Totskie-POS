@@ -869,3 +869,32 @@ function setPresetCash(amount) {
     calculateChange();
   }
 }
+
+// Barcode Scanner Listener for Fast Checkout
+function handleBarcodeScan(event) {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    let query = event.target.value.trim().toLowerCase();
+    if (!query) return;
+
+    // Pangitaon ang product matching barcode or exact name
+    let found = products.find(p => 
+      (p.barcode && p.barcode.toLowerCase() === query) || 
+      p.name.toLowerCase() === query
+    );
+
+    if (found) {
+      addToCart(found.id);
+      event.target.value = '';
+      filterProducts(); // Reset filter/display
+    } else {
+      // Kung dili exact match sa barcode, subayon ang filtered list
+      let matches = products.filter(p => p.name.toLowerCase().includes(query));
+      if (matches.length === 1) {
+        addToCart(matches[0].id);
+        event.target.value = '';
+        filterProducts();
+      }
+    }
+  }
+}

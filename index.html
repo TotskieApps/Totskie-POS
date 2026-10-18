@@ -47,7 +47,7 @@
       <div class="category-tabs" id="categoryTabs"></div>
 
       <div class="search-row">
-        <input type="text" id="searchBox" class="search-box" placeholder="Search menu..." onkeyup="filterProducts()">
+        <input type="text" id="searchBox" class="search-box" placeholder="🔍 Scan Barcode or Search item..." onkeyup="filterProducts()" onkeydown="handleBarcodeScan(event)">
         <button class="custom-item-btn" onclick="openCustomModal()">+ Custom Item</button>
       </div>
 
@@ -313,7 +313,8 @@
         <div style="font-size: 10px; font-weight: bold; color: #22c55e; margin-bottom: 4px;" id="formTitle">Add New Product</div>
         <input type="hidden" id="editProductId">
         <label style="font-size: 9px; color: #94a3b8;">Item Name:</label>
-        <input type="text" id="inputItemName" class="custom-input" placeholder="e.g. Grilled Chicken">
+        <input type="text" id="inputItemBarcode" class="custom-input" placeholder="Barcode / SKU (optional)" style="margin-bottom: 6px;">
+          <input type="text" id="inputItemName" class="custom-input" placeholder="e.g. Grilled Chicken">
         <label style="font-size: 9px; color: #94a3b8;">Price (₱):</label>
         <input type="number" id="inputItemPrice" class="custom-input" placeholder="150">
         <label style="font-size: 9px; color: #94a3b8;">Stock Quantity:</label>
