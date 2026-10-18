@@ -957,3 +957,103 @@ function closeCameraScanner() {
     document.getElementById('cameraModal').style.display = 'none';
   }
 }
+
+
+// --- Restaurant Item Modifiers Logic ---
+let currentCustomizingProduct = null;
+
+// Override or enhance addToCart to support modifiers
+function addToCart(productId) {
+  let product = products.find(p => p.id === productId);
+  if (!product) return;
+
+  // If product has custom modifiers configured, show modal
+  if (product.modifiers && product.modifiers.length > 0) {
+    currentCustomizingProduct = product;
+    openModifierModal(product);
+  } else {
+    // Normal add to cart for standard items
+    let existing = cart.find(item => item.id === productId && (!item.modifiers || item.modifiers.length === 0));
+    if (existing) {
+      existing.qty += 1;
+    } else {
+      cart.push({ ...product, qty: 1, modifiers: [], finalPrice: product.price, cartItemId: Date.now() });
+    }
+    renderCart();
+  }
+}
+
+function openModifierModal(product) {
+  document.getElementById('modProductName').innerText = product.name + " (₱" + product.price + ")";
+  let container = document.getElementById('modifierOptionsList');
+  container.innerHTML = "";
+
+  product.modifiers.forEach((group, gIndex) => {
+    let groupHtml = `<div style="margin-bottom: 12px;">
+      <label style="font-weight: bold; font-size: 14px; color: #374151; display: block; margin-bottom: 4px;">${group.name}</label>
+      <div style="display: flex; flex-direction: column; gap: 6px;">`;
+    
+    group.options.forEach((opt, oIndex) => {
+      let inputType = group.type === 'single' ? 'radio' : 'checkbox';
+      let nameAttr = `mod_group_${gIndex}`;
+      let priceTag = opt.price > 0 ? ` (+₱${opt.price})` : '';
+      
+      groupHtml += `
+        <label style="font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+          <input type="${inputType}" name="${nameAttr}" value="${oIndex}" ${oIndex === 0 && group.type === 'single' ? 'checked' : ''} data-group="${gIndex}" style="accent-color: #2563eb;">
+          ${opt.name} ${priceTag}
+        </label>`;
+    });
+
+    groupHtml += `</div></div>`;
+    container.innerHTML += groupHtml;
+  });
+
+  document.getElementById('modifierModal').style.display = 'flex';
+}
+
+function closeModifierModal() {
+  document.getElementById('modifierModal').style.display = 'none';
+  currentCustomizingProduct = null;
+}
+
+function confirmModifiers() {
+  if (!currentCustomizingProduct) return;
+
+  let selectedModifiers = [];
+  let additionalCost = 0;
+
+  currentCustomizingProduct.modifiers.forEach((group, gIndex) => {
+    let inputs = document.querySelectorAll(`input[name="mod_group_${gIndex}"]:checked`);
+    inputs.forEach(input => {
+      let optIndex = parseInt(input.value);
+      let opt = group.options[optIndex];
+      selectedModifiers.push({ group: group.name, name: opt.name, price: opt.price });
+      additionalCost += opt.price;
+    });
+  });
+
+  let finalPrice = currentCustomizingProduct.price + additionalCost;
+  let cartItemId = Date.now() + Math.random(); // Unique identifier for customized item variants
+
+  // Check if identical item with same modifiers already in cart
+  let existing = cart.find(item => 
+    item.id === currentCustomizingProduct.id && 
+    JSON.stringify(item.modifiers) === JSON.stringify(selectedModifiers)
+  );
+
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    cart.push({
+      ...currentCustomizingProduct,
+      qty: 1,
+      modifiers: selectedModifiers,
+      finalPrice: finalPrice,
+      cartItemId: cartItemId
+    });
+  }
+
+  closeModifierModal();
+  renderCart();
+}

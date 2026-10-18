@@ -443,6 +443,19 @@
   </div>
 </div>
 
+
+<!-- Item Modifiers Modal -->
+<div id="modifierModal" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; justify-content:center; align-items:center;">
+  <div style="background:white; padding:20px; border-radius:12px; max-width:400px; width:90%; text-align:left;">
+    <h3 id="modProductName" style="margin-top:0; text-align:center; color:#1f2937;">Customize Item</h3>
+    <div id="modifierOptionsList" style="max-height: 250px; overflow-y: auto; margin-bottom: 15px; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; padding: 10px 0;"></div>
+    <div style="display:flex; gap:10px;">
+      <button onclick="confirmModifiers()" style="flex:1; padding:12px; background:#16a34a; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Confirm & Add</button>
+      <button onclick="closeModifierModal()" style="flex:1; padding:12px; background:#6b7280; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Cancel</button>
+    </div>
+  </div>
+</div>
+
 </body>
 
 </html>
