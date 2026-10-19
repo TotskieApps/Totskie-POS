@@ -156,3 +156,4 @@ body { background-color: #0f172a; color: #f8fafc; height: 100vh; height: 100dvh;
   color: #ffffff;
   border-color: #10b981;
 }
+#customAlertModal, #customConfirmModal { z-index: 300; }

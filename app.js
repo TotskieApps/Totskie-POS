@@ -987,7 +987,7 @@ function addToCart(productId) {
     } else {
       cart.push({ ...product, qty: 1, modifiers: [], finalPrice: product.price, cartItemId: Date.now() });
     }
-    renderCart();
+    updateCart();
   }
 }
 
@@ -1063,7 +1063,7 @@ function confirmModifiers() {
   }
 
   closeModifierModal();
-  renderCart();
+  updateCart();
 }
 
 
@@ -1213,31 +1213,49 @@ function handleScannedBarcode(code) {
 }
 
 
-// --- Fix Add To Cart / Menu Item Click ---
-function addToCart(productId) {
-  console.log("Adding product to cart:", productId);
-  if (typeof products === 'undefined' || typeof cart === 'undefined') {
-    console.error("Products or cart array is missing!");
-    alert("Error: Wala ma-load ang mga produkto.");
-    return;
-  }
-  
-  let product = products.find(p => p.id === productId || p.id == productId);
-  if (!product) {
-    console.error("Product not found for ID:", productId);
-    return;
-  }
-  
-  let existing = cart.find(item => item.id === product.id);
-  if (existing) {
-    existing.quantity += 1;
+
+// --- Confirm button gray-out fix ---
+function switchPaymentMethod(method) {
+  selectedPaymentMethod = method;
+  const confirmBtn = document.querySelector('button[onclick="confirmAndProcessPayment()"]');
+  if (method === 'Cash') {
+    document.getElementById('tabCash').classList.add('active');
+    document.getElementById('tabGcash').classList.remove('active');
+    document.getElementById('cashPaymentSection').style.display = 'block';
+    document.getElementById('gcashPaymentSection').style.display = 'none';
+    calculateChange();
   } else {
-    cart.push({ ...product, quantity: 1 });
+    document.getElementById('tabGcash').classList.add('active');
+    document.getElementById('tabCash').classList.remove('active');
+    document.getElementById('cashPaymentSection').style.display = 'none';
+    document.getElementById('gcashPaymentSection').style.display = 'block';
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.style.opacity = '1';
+      confirmBtn.style.cursor = 'pointer';
+    }
   }
-  
-  if (typeof updateCartDisplay === 'function') {
-    updateCartDisplay();
+}
+
+// --- Confirm button gray-out fix ---
+function switchPaymentMethod(method) {
+  selectedPaymentMethod = method;
+  const confirmBtn = document.querySelector('button[onclick="confirmAndProcessPayment()"]');
+  if (method === 'Cash') {
+    document.getElementById('tabCash').classList.add('active');
+    document.getElementById('tabGcash').classList.remove('active');
+    document.getElementById('cashPaymentSection').style.display = 'block';
+    document.getElementById('gcashPaymentSection').style.display = 'none';
+    calculateChange();
   } else {
-    console.warn("updateCartDisplay function not found, check UI rendering.");
+    document.getElementById('tabGcash').classList.add('active');
+    document.getElementById('tabCash').classList.remove('active');
+    document.getElementById('cashPaymentSection').style.display = 'none';
+    document.getElementById('gcashPaymentSection').style.display = 'block';
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.style.opacity = '1';
+      confirmBtn.style.cursor = 'pointer';
+    }
   }
 }

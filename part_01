@@ -1,0 +1,530 @@
+let discountPercent = 0;
+let cartNote = "";
+let selectedPaymentMethod = "Cash";
+let lastReceiptText = "";
+let confirmCallback = null;
+
+function saveCategoriesToStorage() { localStorage.setItem('totskie_categories', JSON.stringify(categories)); }
+function saveProductsToStorage() { localStorage.setItem('totskie_products', JSON.stringify(products)); }
+function saveSalesToStorage() { localStorage.setItem('totskie_sales', JSON.stringify(salesHistory)); }
+function saveStoreStorage() { localStorage.setItem('totskie_store', JSON.stringify(storeInfo)); }
+function saveKdsStorage() { localStorage.setItem('totskie_kds', JSON.stringify(kitchenOrders)); }
+
+function applyStoreInfo() {
+  document.getElementById('headerStoreName').innerText = storeInfo.name;
+  document.getElementById('pageTitle').innerText = `${storeInfo.name} - POS`;
+}
+applyStoreInfo();
+
+function renderCategoryTabs() {
+  const container = document.getElementById('categoryTabs');
+  container.innerHTML = `<button class="category-tab ${currentCategory === 'All' ? 'active' : ''}" onclick="filterCategory('All')">All Items</button>`;
+  categories.forEach(cat => {
+    const activeClass = currentCategory === cat.name ? 'active' : '';
+    container.innerHTML += `<button class="category-tab ${activeClass}" onclick="filterCategory('${cat.name}')">${cat.name}</button>`;
+  });
+}
+renderCategoryTabs();
+
+function showCustomAlert(msg) {
+  document.getElementById('customAlertMessage').innerText = msg;
+  document.getElementById('customAlertModal').style.display = 'flex';
+}
+function closeCustomAlert() { document.getElementById('customAlertModal').style.display = 'none'; }
+
+function showCustomConfirm(msg, onConfirm) {
+  document.getElementById('customConfirmMessage').innerText = msg;
+  confirmCallback = onConfirm;
+  document.getElementById('confirmYesBtn').onclick = () => { closeCustomConfirm(true); };
+  document.getElementById('customConfirmModal').style.display = 'flex';
+}
+function closeCustomConfirm(result) {
+  document.getElementById('customConfirmModal').style.display = 'none';
+  if (result && confirmCallback) confirmCallback();
+  confirmCallback = null;
+}
+
+function openCustomerModal() {
+  document.getElementById('inputCustomerName').value = currentCustomer === "Walk-in Customer" ? "" : currentCustomer;
+  document.getElementById('customerModal').style.display = 'flex';
+}
+function closeCustomerModal() { document.getElementById('customerModal').style.display = 'none'; }
+function saveCustomerName() {
+  const name = document.getElementById('inputCustomerName').value.trim();
+  if (name) {
+    currentCustomer = name;
+    document.getElementById('customerNameDisplay').innerText = `👤 ${currentCustomer}`;
+  }
+  closeCustomerModal();
+}
+
+function openNoteModal() {
+  document.getElementById('inputOrderNote').value = cartNote;
+  document.getElementById('noteModal').style.display = 'flex';
+}
+function closeNoteModal() { document.getElementById('noteModal').style.display = 'none'; }
+function saveOrderNote() {
+  cartNote = document.getElementById('inputOrderNote').value.trim();
+  closeNoteModal();
+  showCustomAlert("Order note saved successfully!");
+}
+
+function renderProducts(items) {
+  const grid = document.getElementById('productGrid');
+  grid.innerHTML = '';
+  if (items.length === 0) {
+    grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: #64748b; font-size: 10px; margin-top: 20px;">No menu items found</div>';
+    return;
+  }
+  items.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'product-card';
+    card.style.cursor = 'pointer';
+    
+    const catObj = categories.find(c => c.name === p.category);
+    card.style.setProperty('--cat-color', catObj ? catObj.color : '#3b82f6');
+
+    let stockClass = p.stock <= 5 ? 'product-stock low' : 'product-stock';
+    let stockText = p.stock <= 5 ? `⚠️ Low: ${p.stock}` : `Stock: ${p.stock}`;
+
+    card.innerHTML = `
+      <div class="product-name" style="pointer-events: none;">${p.name}</div>
+      <div class="product-footer" style="pointer-events: none;">
+        <div class="product-price">₱${p.price.toFixed(2)}</div>
+        <div class="${stockClass}">${stockText}</div>
+      </div>
+    `;
+    
+    // Bind click securely using dataset and direct event listener
+    card.addEventListener('click', () => {
+      console.log("Card clicked for product ID:", p.id);
+      addToCart(p.id);
+    });
+
+    grid.appendChild(card);
+  });
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebarDrawer');
+  sidebar.style.display = sidebar.style.display === 'flex' ? 'none' : 'flex';
+}
+
+function setOrderType(btn) {
+  document.querySelectorAll('.order-type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function filterCategory(category) {
+  currentCategory = category;
+  renderCategoryTabs();
+  filterProducts();
+}
+
+function filterProducts() {
+  const query = document.getElementById('searchBox').value.toLowerCase();
+  const filtered = products.filter(p => {
+    const matchesCategory = currentCategory === 'All' || p.category === currentCategory;
+    const matchesSearch = p.name.toLowerCase().includes(query);
+    return matchesCategory && matchesSearch;
+  });
+  renderProducts(filtered);
+}
+
+function addToCart(id) {
+  const product = products.find(p => p.id === id);
+  if (!product) return;
+  if (product.stock <= 0) {
+    showCustomAlert("This item is currently out of stock!");
+    return;
+  }
+  const existingItem = cart.find(item => item.id === id);
+  if (existingItem) {
+    if (existingItem.qty >= product.stock) {
+      showCustomAlert("Reached maximum available stock limit!");
+      return;
+    }
+    existingItem.qty += 1;
+  } else {
+    cart.push({ ...product, qty: 1 });
+  }
+  updateCart();
+}
+
+/* CATEGORY MANAGER LOGIC */
+function toggleCategorySection() {
+  const sec = document.getElementById('categoryManagerContainer');
+  sec.style.display = sec.style.display === 'none' ? 'block' : 'none';
+  if (sec.style.display === 'block') renderCategoryList();
+}
+
+function renderCategoryList() {
+  const container = document.getElementById('categoryListContainer');
+  container.innerHTML = '';
+  categories.forEach((cat, index) => {
+    const div = document.createElement('div');
+    div.style.cssText = "display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 4px 6px; border-radius: 4px; font-size: 10px;";
+    div.innerHTML = `
+      <span style="color: #fff; font-weight: bold;">${cat.name}</span>
+      <div style="display: flex; gap: 4px;">
+        <button style="background: #334155; color: #38bdf8; border: none; padding: 2px 4px; border-radius: 2px; font-size: 8px; cursor: pointer;" onclick="renameCategory(${index})">Edit</button>
+        <button style="background: #7f1d1d; color: #fca5a5; border: none; padding: 2px 4px; border-radius: 2px; font-size: 8px; cursor: pointer;" onclick="deleteCategory(${index})">Del</button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function addNewCategory() {
+  const name = document.getElementById('newCategoryInput').value.trim();
+  if (!name) { showCustomAlert("Please enter a category name."); return; }
+  if (categories.some(c => c.name.toLowerCase() === name.toLowerCase())) { showCustomAlert("Category already exists!"); return; }
+  
+  const colors = ["#3b82f6", "#8b5cf6", "#ef4444", "#22c55e", "#f59e0b", "#ec4899", "#14b8a6"];
+  const randomColor = colors[Math.floor(Math.random() * colors.length)];
+
+  categories.push({ id: Date.now(), name, color: randomColor });
+  saveCategoriesToStorage();
+  document.getElementById('newCategoryInput').value = '';
+  renderCategoryList();
+  renderCategoryTabs();
+  populateCategorySelect();
+}
+
+function renameCategory(index) {
+  const oldName = categories[index].name;
+  const newName = prompt("Enter new category name:", oldName);
+  if (newName && newName.trim() !== "") {
+    const trimmed = newName.trim();
+    categories[index].name = trimmed;
+    products.forEach(p => { if (p.category === oldName) p.category = trimmed; });
+    if (currentCategory === oldName) currentCategory = trimmed;
+    saveCategoriesToStorage();
+    saveProductsToStorage();
+    renderCategoryList();
+    renderCategoryTabs();
+    populateCategorySelect();
+    filterProducts();
+  }
+}
+
+function deleteCategory(index) {
+  showCustomConfirm("Delete this category? Items under this will revert to 'All Items'.", () => {
+    categories.splice(index, 1);
+    saveCategoriesToStorage();
+    renderCategoryList();
+    renderCategoryTabs();
+    populateCategorySelect();
+    filterProducts();
+  });
+}
+
+function populateCategorySelect() {
+  const select = document.getElementById('inputItemCategory');
+  select.innerHTML = '';
+  categories.forEach(c => {
+    select.innerHTML += `<option value="${c.name}">${c.name}</option>`;
+  });
+}
+
+function openZReportModal() {
+  let cashSales = 0, gcashSales = 0, voidedTotal = 0;
+  salesHistory.forEach(s => {
+    if (s.isVoided) {
+      voidedTotal += s.total;
+    } else {
+      if (s.paymentMethod === 'GCash') gcashSales += s.total;
+      else cashSales += s.total;
+    }
+  });
+  let startingFloat = storeInfo.startingCash || 1000.00;
+  let expectedCash = startingFloat + cashSales;
+
+  document.getElementById('zStartingCashDisplay').innerText = `₱${startingFloat.toFixed(2)}`;
+  document.getElementById('zCashSales').innerText = `₱${cashSales.toFixed(2)}`;
+  document.getElementById('zGcashSales').innerText = `₱${gcashSales.toFixed(2)}`;
+  document.getElementById('zVoidedSales').innerText = `₱${voidedTotal.toFixed(2)}`;
+  document.getElementById('zExpectedCash').innerText = `₱${expectedCash.toFixed(2)}`;
+  document.getElementById('zReportModal').style.display = 'flex';
+}
+function closeZReportModal() { document.getElementById('zReportModal').style.display = 'none'; }
+
+function exportSalesCsv() {
+  if (salesHistory.length === 0) { showCustomAlert("No sales history available to export!"); return; }
+  let csvContent = "data:text/csv;charset=utf-8,TransactionID,Customer,ItemsCount,TotalAmount,PaymentMethod,Status,Time\n";
+  salesHistory.forEach(s => {
+    csvContent += `${s.id},"${s.customer}",${s.itemsCount},${s.total},${s.paymentMethod || 'Cash'},${s.isVoided ? 'VOIDED' : 'ACTIVE'},"${s.time}"\n`;
+  });
+  triggerFileDownload(csvContent, "totskie_sales_report.csv");
+}
+
+function exportInventoryCsv() {
+  if (products.length === 0) { showCustomAlert("No inventory items available to export!"); return; }
+  let csvContent = "data:text/csv;charset=utf-8,ID,ItemName,Category,Price,Stock\n";
+  products.forEach(p => {
+    csvContent += `${p.id},"${p.name}",${p.category},${p.price},${p.stock}\n`;
+  });
+  triggerFileDownload(csvContent, "totskie_inventory.csv");
+}
+
+function triggerFileDownload(content, filename) {
+  const encodedUri = encodeURI(content);
+  const link = document.createElement("a");
+  link.setAttribute("href", encodedUri);
+  link.setAttribute("download", filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+function openKdsModal() { renderKdsOrders(); document.getElementById('kdsModal').style.display = 'flex'; }
+function closeKdsModal() { document.getElementById('kdsModal').style.display = 'none'; }
+function renderKdsOrders() {
+  const container = document.getElementById('kdsContainer');
+  container.innerHTML = '';
+  if (kitchenOrders.length === 0) {
+    container.innerHTML = '<div class="cart-empty" style="grid-column: 1/-1;">No active kitchen orders</div>';
+    return;
+  }
+  kitchenOrders.forEach((order, index) => {
+    const card = document.createElement('div');
+    card.className = `kds-card ${order.status}`;
+    let itemsHtml = '';
+    order.items.forEach(i => { itemsHtml += `<div style="font-size: 10px; color: #f8fafc;">• ${i.name} <strong>x${i.qty}</strong></div>`; });
+    card.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 4px;">
+        <span style="font-weight: bold; color: #38bdf8; font-size: 11px;">${order.customer}</span>
+        <span style="font-size: 8px; color: #94a3b8;">${order.time}</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px;">${itemsHtml}</div>
+      ${order.note ? `<div style="font-size: 9px; color: #f59e0b; background: #1e293b; padding: 3px; border-radius: 3px;">Note: ${order.note}</div>` : ''}
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+        <span style="font-size: 9px; font-weight: bold; color: ${order.status === 'pending' ? '#f59e0b' : '#22c55e'};">${order.status.toUpperCase()}</span>
+        <button class="modal-btn" style="padding: 3px 6px; font-size: 8px; background: ${order.status === 'pending' ? '#22c55e' : '#334155'}; color: ${order.status === 'pending' ? '#0f172a' : '#fff'};" onclick="toggleKdsStatus(${index})">${order.status === 'pending' ? 'Mark Ready' : 'Clear Order'}</button>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+function toggleKdsStatus(index) {
+  if (kitchenOrders[index].status === 'pending') kitchenOrders[index].status = 'ready';
+  else kitchenOrders.splice(index, 1);
+  saveKdsStorage(); renderKdsOrders();
+}
+
+function openPaymentModal() {
+  if (cart.length === 0) { showCustomAlert("Please add items to cart before checkout."); return; }
+  let subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+  let discAmount = (subtotal * discountPercent) / 100;
+  let taxableBase = subtotal - discAmount;
+  let taxAmount = storeInfo.enableTax ? taxableBase * 0.12 : 0;
+  let serviceAmount = storeInfo.enableService ? taxableBase * 0.05 : 0;
+  let grandTotal = taxableBase + taxAmount + serviceAmount;
+
+  document.getElementById('payModalTotal').innerText = `₱${grandTotal.toFixed(2)}`;
+  document.getElementById('cashTenderedInput').value = '';
+  document.getElementById('changeDisplay').innerText = '₱0.00';
+
+  let qrText = `GCash Pay to ${storeInfo.contact} Amount PHP ${grandTotal.toFixed(2)}`;
+  let qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(qrText)}`;
+  
+  document.getElementById('gcashQrImage').src = qrApiUrl;
+  document.getElementById('qrStoreLabel').innerText = storeInfo.name;
+  document.getElementById('qrContactLabel').innerText = storeInfo.contact;
+  switchPaymentMethod('Cash');
+  document.getElementById('paymentModal').style.display = 'flex';
+}
+function closePaymentModal() { document.getElementById('paymentModal').style.display = 'none'; }
+function switchPaymentMethod(method) {
+  selectedPaymentMethod = method;
+  if (method === 'Cash') {
+    document.getElementById('tabCash').classList.add('active');
+    document.getElementById('tabGcash').classList.remove('active');
+    document.getElementById('cashPaymentSection').style.display = 'block';
+    document.getElementById('gcashPaymentSection').style.display = 'none';
+  } else {
+    document.getElementById('tabGcash').classList.add('active');
+    document.getElementById('tabCash').classList.remove('active');
+    document.getElementById('cashPaymentSection').style.display = 'none';
+    document.getElementById('gcashPaymentSection').style.display = 'block';
+  }
+}
+function calculateChange() {
+  // Auto enable/disable Confirm button based on cash tendered vs grand total
+  let confirmBtn = document.querySelector('button[onclick="confirmAndProcessPayment()"]');
+  if (confirmBtn && document.getElementById('tabCash').classList.contains('active')) {
+    let subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+    let discAmount = (subtotal * discountPercent) / 100;
+    let taxableBase = subtotal - discAmount;
+    let taxAmount = storeInfo.enableTax ? taxableBase * 0.12 : 0;
+    let serviceAmount = storeInfo.enableService ? taxableBase * 0.05 : 0;
+    let grandTotal = taxableBase + taxAmount + serviceAmount;
+    
+    let tendered = parseFloat(document.getElementById('cashTenderedInput').value) || 0;
+    if (tendered < grandTotal) {
+      confirmBtn.disabled = true;
+      confirmBtn.style.opacity = '0.5';
+      confirmBtn.style.cursor = 'not-allowed';
+    } else {
+      confirmBtn.disabled = false;
+      confirmBtn.style.opacity = '1';
+      confirmBtn.style.cursor = 'pointer';
+    }
+  }
+  let subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+  let discAmount = (subtotal * discountPercent) / 100;
+  let taxableBase = subtotal - discAmount;
+  let taxAmount = storeInfo.enableTax ? taxableBase * 0.12 : 0;
+  let serviceAmount = storeInfo.enableService ? taxableBase * 0.05 : 0;
+  let grandTotal = taxableBase + taxAmount + serviceAmount;
+  let tendered = parseFloat(document.getElementById('cashTenderedInput').value) || 0;
+  let change = tendered - grandTotal;
+  const changeDisplay = document.getElementById('changeDisplay');
+  if (change >= 0) { changeDisplay.innerText = `₱${change.toFixed(2)}`; changeDisplay.style.color = '#22c55e'; }
+  else { changeDisplay.innerText = `Insufficient cash by ₱${Math.abs(change).toFixed(2)}`; changeDisplay.style.color = '#ef4444'; }
+}
+function confirmAndProcessPayment() {
+  let subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+  let discAmount = (subtotal * discountPercent) / 100;
+  let taxableBase = subtotal - discAmount;
+  let taxAmount = storeInfo.enableTax ? taxableBase * 0.12 : 0;
+  let serviceAmount = storeInfo.enableService ? taxableBase * 0.05 : 0;
+  let grandTotal = taxableBase + taxAmount + serviceAmount;
+  if (selectedPaymentMethod === 'Cash') {
+    let tendered = parseFloat(document.getElementById('cashTenderedInput').value) || 0;
+    if (tendered < grandTotal) { showCustomAlert("Cash tendered is less than the total amount due!"); return; }
+    window.currentTendered = tendered;
+  } else {
+    window.currentTendered = 0;
+  }
+  closePaymentModal();
+  processPaymentFinal(grandTotal);
+}
+
+function openSettingsModal() {
+  document.getElementById('settingStoreName').value = storeInfo.name;
+  document.getElementById('settingStoreAddress').value = storeInfo.address;
+  document.getElementById('settingStoreContact').value = storeInfo.contact;
+  document.getElementById('settingStartingCash').value = storeInfo.startingCash || 1000.00;
+  document.getElementById('settingFooterMessage').value = storeInfo.footerMsg || "Thank you, come again!";
+  document.getElementById('settingEnableTax').checked = storeInfo.enableTax;
+  document.getElementById('settingEnableService').checked = storeInfo.enableService;
+  document.getElementById('settingsModal').style.display = 'flex';
+}
+function closeSettingsModal() { document.getElementById('settingsModal').style.display = 'none'; }
+function saveStoreSettings() {
+  const startingCashVal = parseFloat(document.getElementById('settingStartingCash').value);
+  storeInfo.name = document.getElementById('settingStoreName').value.trim() || "TOTSKIE POS";
+  storeInfo.address = document.getElementById('settingStoreAddress').value.trim() || "";
+  storeInfo.contact = document.getElementById('settingStoreContact').value.trim() || "";
+  storeInfo.startingCash = isNaN(startingCashVal) ? 1000.00 : startingCashVal;
+  storeInfo.footerMsg = document.getElementById('settingFooterMessage').value.trim() || "Thank you, come again!";
+  storeInfo.enableTax = document.getElementById('settingEnableTax').checked;
+  storeInfo.enableService = document.getElementById('settingEnableService').checked;
+  saveStoreStorage(); applyStoreInfo(); closeSettingsModal(); updateCart();
+  showCustomAlert("Store settings and starting cash float saved successfully!");
+}
+
+function openSalesHistoryModal() { renderSalesHistoryTable(); document.getElementById('salesHistoryModal').style.display = 'flex'; }
+function closeSalesHistoryModal() { document.getElementById('salesHistoryModal').style.display = 'none'; }
+function renderSalesHistoryTable() {
+  const tbody = document.getElementById('salesHistoryTableBody');
+  tbody.innerHTML = '';
+  let totalRevenue = 0;
+  if (salesHistory.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #64748b;">No transactions recorded today</td></tr>';
+    document.getElementById('totalRevenueDisplay').innerText = '₱0.00';
+    return;
+  }
+  salesHistory.forEach((sale, index) => {
+    if (!sale.isVoided) totalRevenue += sale.total;
+    const tr = document.createElement('tr');
+    let statusStyle = sale.isVoided ? 'text-decoration: line-through; color: #ef4444;' : 'color: #22c55e; font-weight: bold;';
+    tr.innerHTML = `
+      <td><div style="font-weight: bold; color: #38bdf8;">${sale.customer} (${sale.paymentMethod || 'Cash'})</div><div style="font-size: 8px; color: #94a3b8;">${sale.time}</div></td>
+      <td style="${statusStyle}">₱${sale.total.toFixed(2)}${sale.isVoided ? ' (VOID)' : ''}</td>
+      <td>${sale.isVoided ? '<span style="font-size: 8px; color: #ef4444;">Voided</span>' : `<button style="background: #7f1d1d; color: #fca5a5; border: none; padding: 2px 5px; border-radius: 3px; font-size: 8px; cursor: pointer;" onclick="promptVoidTransaction(${index})">Void</button>`}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('totalRevenueDisplay').innerText = `₱${totalRevenue.toFixed(2)}`;
+}
+
+function promptVoidTransaction(index) {
+  showCustomConfirm("Are you sure you want to void this transaction? Stock will be restored and revenue adjusted.", () => {
+    let sale = salesHistory[index];
+    sale.isVoided = true;
+    sale.items.forEach(item => {
+      if (!item.isCustom) {
+        let p = products.find(prod => prod.id === item.id);
+        if (p) p.stock += item.qty;
+      }
+    });
+    saveProductsToStorage(); saveSalesToStorage(); renderSalesHistoryTable(); renderProducts(products);
+    showCustomAlert("Transaction voided successfully and inventory stock restored.");
+  });
+}
+
+function clearSalesHistory() {
+  showCustomConfirm("Are you sure you want to reset all sales history?", () => {
+    salesHistory = []; saveSalesToStorage(); renderSalesHistoryTable();
+    showCustomAlert("Sales history reset successfully.");
+  });
+}
+
+function openItemManagerModal() {
+  populateCategorySelect();
+  renderManagerTable();
+  cancelProductForm();
+  document.getElementById('itemManagerModal').style.display = 'flex';
+}
+function closeItemManagerModal() { document.getElementById('itemManagerModal').style.display = 'none'; filterProducts(); }
+function renderManagerTable() {
+  const tbody = document.getElementById('managerTableBody');
+  tbody.innerHTML = '';
+  products.forEach(p => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight: bold; color: #f8fafc;">${p.name}</td>
+      <td>${p.category}</td>
+      <td style="color: #22c55e;">₱${p.price.toFixed(2)}</td>
+      <td style="${p.stock <= 5 ? 'color:#ef4444; font-weight:bold;' : ''}">${p.stock}</td>
+      <td>
+        <button style="background: #334155; color: #38bdf8; border: none; padding: 2px 5px; border-radius: 3px; font-size: 8px; cursor: pointer;" onclick="editProduct(${p.id})">Edit</button>
+        <button style="background: #7f1d1d; color: #fca5a5; border: none; padding: 2px 5px; border-radius: 3px; font-size: 8px; cursor: pointer;" onclick="promptDeleteProduct(${p.id})">Del</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+function openAddProductForm() {
+  populateCategorySelect();
+  document.getElementById('formTitle').innerText = "Add New Product";
+  document.getElementById('editProductId').value = '';
+  document.getElementById('inputItemName').value = '';
+  document.getElementById('inputItemPrice').value = '';
+  document.getElementById('inputItemStock').value = '10';
+  document.getElementById('productFormContainer').style.display = 'block';
+}
+function cancelProductForm() { document.getElementById('productFormContainer').style.display = 'none'; }
+function editProduct(id) {
+  const p = products.find(item => item.id === id);
+  if (!p) return;
+  populateCategorySelect();
+  document.getElementById('formTitle').innerText = "Edit Product";
+  document.getElementById('editProductId').value = p.id;
+  document.getElementById('inputItemName').value = p.name;
+  document.getElementById('inputItemPrice').value = p.price;
+  document.getElementById('inputItemStock').value = p.stock;
+  document.getElementById('inputItemCategory').value = p.category;
+  document.getElementById('productFormContainer').style.display = 'block';
+}
+function saveProductData() {
+  const editId = document.getElementById('editProductId').value;
+  const name = document.getElementById('inputItemName').value.trim();
+  const price = parseFloat(document.getElementById('inputItemPrice').value);
+  const stock = parseInt(document.getElementById('inputItemStock').value);
+  const category = document.getElementById('inputItemCategory').value;
+  if (!name || isNaN(price) || price <= 0 || isNaN(stock)) { showCustomAlert("Please enter valid product details."); return; }
+
+  if (editId) {
