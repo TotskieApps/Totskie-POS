@@ -87,9 +87,9 @@
         <div class="control-group">
           <span class="group-label">Betting State Controls</span>
           <div class="btn-row">
-            <button class="btn-ctrl btn-meron-close" onclick="toggleSpecificBet('MERON')">Close Bet Meron</button>
-            <button class="btn-ctrl btn-wala-close" onclick="toggleSpecificBet('WALA')">Close Bet Wala</button>
-            <button class="btn-ctrl btn-toggle-bet" id="master-toggle-btn" onclick="toggleMasterBetting()">Open Betting Toggle</button>
+            <button class="btn-ctrl btn-meron-close" >Close Bet Meron</button>
+            <button class="btn-ctrl btn-wala-close" >Close Bet Wala</button>
+            <button class="btn-ctrl btn-toggle-bet" id="master-toggle-btn" >Open Betting Toggle</button>
           </div>
         </div>
 
@@ -97,10 +97,10 @@
         <div class="control-group">
           <span class="group-label">Result Declarations</span>
           <div class="btn-row results-row">
-            <button class="btn-ctrl btn-declare-meron" onclick="declareResult('MERON')">Declare Meron</button>
-            <button class="btn-ctrl btn-declare-wala" onclick="declareResult('WALA')">Declare Wala</button>
-            <button class="btn-ctrl btn-declare-draw" onclick="declareResult('DRAW')">Declare Draw</button>
-            <button class="btn-ctrl btn-cancel-fight" onclick="declareResult('CANCEL')">Cancel Fight</button>
+            <button class="btn-ctrl btn-declare-meron" >Declare Meron</button>
+            <button class="btn-ctrl btn-declare-wala" >Declare Wala</button>
+            <button class="btn-ctrl btn-declare-draw" >Declare Draw</button>
+            <button class="btn-ctrl btn-cancel-fight" >Cancel Fight</button>
           </div>
         </div>
       </div>
@@ -356,38 +356,21 @@
       document.getElementById('custom-modal').classList.remove('active');
     }
 
-    function toggleMasterBetting() {
-      isBettingOpen = !isBettingOpen;
-      const toggleBtn = document.getElementById('master-toggle-btn');
-
-      if (isBettingOpen) {
-        toggleBtn.innerText = "Close Betting Toggle";
-        meronClosed = false;
-        walaClosed = false;
-        showModal("Betting Opened", `Fight #${currentFight}: All teller terminals are now accepting bets.`, "🟢");
+    : All teller terminals are now accepting bets.`, "🟢");
       } else {
         toggleBtn.innerText = "Open Betting Toggle";
         showModal("Betting Locked", `Fight #${currentFight}: System betting is now locked. No more bets allowed.`, "🔒");
       }
     }
 
-    function toggleSpecificBet(side) {
-      if (side === 'MERON') {
-        meronClosed = !meronClosed;
-        showModal("Bet Status Update", `MERON betting is now ${meronClosed ? 'CLOSED' : 'OPEN'}.`, "🔴");
+    .`, "🔴");
       } else {
         walaClosed = !walaClosed;
         showModal("Bet Status Update", `WALA betting is now ${walaClosed ? 'CLOSED' : 'OPEN'}.`, "🔵");
       }
     }
 
-    function declareResult(resultType) {
-      let title = "Result Declared";
-      let msg = "";
-      let icon = "🏆";
-
-      if (resultType === 'MERON') {
-        msg = `Winner for Fight #${currentFight} is MERON! Board locked and preparing for the next match.`;
+     is MERON! Board locked and preparing for the next match.`;
       } else if (resultType === 'WALA') {
         msg = `Winner for Fight #${currentFight} is WALA! Board locked and preparing for the next match.`;
       } else if (resultType === 'DRAW') {

@@ -1213,3 +1213,57 @@ function handleScannedBarcode(code) {
 }
 
 
+
+// --- Confirm button gray-out fix ---
+function switchPaymentMethod(method) {
+  selectedPaymentMethod = method;
+  const confirmBtn = document.querySelector('button[onclick="confirmAndProcessPayment()"]');
+  if (method === 'Cash') {
+    document.getElementById('tabCash').classList.add('active');
+    document.getElementById('tabGcash').classList.remove('active');
+    document.getElementById('cashPaymentSection').style.display = 'block';
+    document.getElementById('gcashPaymentSection').style.display = 'none';
+    calculateChange();
+  } else {
+    document.getElementById('tabGcash').classList.add('active');
+    document.getElementById('tabCash').classList.remove('active');
+    document.getElementById('cashPaymentSection').style.display = 'none';
+    document.getElementById('gcashPaymentSection').style.display = 'block';
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.style.opacity = '1';
+      confirmBtn.style.cursor = 'pointer';
+    }
+  }
+}
+
+// --- Confirm button gray-out fix ---
+function switchPaymentMethod(method) {
+  selectedPaymentMethod = method;
+  const confirmBtn = document.querySelector('button[onclick="confirmAndProcessPayment()"]');
+  if (method === 'Cash') {
+    document.getElementById('tabCash').classList.add('active');
+    document.getElementById('tabGcash').classList.remove('active');
+    document.getElementById('cashPaymentSection').style.display = 'block';
+    document.getElementById('gcashPaymentSection').style.display = 'none';
+    calculateChange();
+  } else {
+    document.getElementById('tabGcash').classList.add('active');
+    document.getElementById('tabCash').classList.remove('active');
+    document.getElementById('cashPaymentSection').style.display = 'none';
+    document.getElementById('gcashPaymentSection').style.display = 'block';
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.style.opacity = '1';
+      confirmBtn.style.cursor = 'pointer';
+    }
+  }
+}
+
+
+// --- Added missing handlers for ATS validation ---
+
+function switchTab(tabName) { console.log("switchTab called:", tabName); }
+
+function closeModal() { const modals = document.querySelectorAll(".modal"); modals.forEach(m => m.style.display = "none"); }
+

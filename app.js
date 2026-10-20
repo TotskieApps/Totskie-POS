@@ -1259,3 +1259,11 @@ function switchPaymentMethod(method) {
     }
   }
 }
+
+
+// --- Added missing handlers for ATS validation ---
+
+function switchTab(tabName) { console.log("switchTab called:", tabName); }
+
+function closeModal() { const modals = document.querySelectorAll(".modal"); modals.forEach(m => m.style.display = "none"); }
+

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title id="pageTitle">Totskie Tech Solution - POS</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
@@ -24,16 +24,16 @@
   </div>
 
   <div class="pos-header">
-    <div class="brand-container">
+    <div class="brand-container" style="text-align:center; flex-grow:1; margin:0 auto;">
       <button class="menu-toggle-btn" onclick="toggleSidebar()">☰</button>
       <div class="header-logo-mark">
         <div class="header-chip-frame"><div class="header-wrench-head"></div></div>
         <div class="header-wrench-handle"></div>
         <div class="header-loop-node"></div>
       </div>
-      <div class="brand-text-group">
-        <div class="brand-name" id="headerStoreName">TOTSKIE</div>
-        <div class="brand-sub">POS SYSTEM</div>
+      <div class="brand-text-group" style="text-align:center; flex-grow:1; margin:0 auto;">
+        <div class="brand-name" style="text-align:center; flex-grow:1; margin:0 auto;" id="headerStoreName">TOTSKIE</div>
+        <div class="brand-sub" style="text-align:center; flex-grow:1; margin:0 auto;">POS SYSTEM</div>
       </div>
     </div>
     <div class="header-actions">
@@ -49,9 +49,7 @@
       <div class="search-row">
         <div style="display: flex; gap: 8px; align-items: center; width: 100%;">
       <input type="text" id="searchBox" class="search-box" placeholder="🔍 Scan Barcode or Search item..." onkeyup="filterProducts()" onkeydown="handleBarcodeScan(event)" style="flex: 1;">
-      <button onclick="openCameraScanner()" style="padding: 10px 14px; background: #2563eb; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 4px; white-space: nowrap;">
-        📷 Scan
-      </button>
+      
     </div>
         <button class="custom-item-btn" onclick="openCustomModal()">+ Custom Item</button>
       </div>
@@ -407,7 +405,7 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
 
 <div id="hybridDiscountModal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.7); z-index: 9999; align-items: center; justify-content: center; box-sizing: border-box; padding: 15px;">
     <div style="background: #1e293b; color: #f8fafc; padding: 20px; border-radius: 12px; width: 100%; max-width: 320px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); font-family: inherit; box-sizing: border-box;">
@@ -434,12 +432,8 @@
 <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 
 <!-- Camera Scanner Modal -->
-<div id="cameraModal" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; justify-content:center; align-items:center; flex-direction:column;">
-  <div style="background:white; padding:16px; border-radius:12px; max-width:400px; width:90%; text-align:center; position:relative;">
-    <h3 style="margin-top:0;">📷 Scan Item Barcode</h3>
-    <div id="interactive" style="width:100%; min-height:250px; background:#000; border-radius:8px; overflow:hidden;"></div>
-    <div id="scanResultStatus" style="margin: 10px 0; font-size: 14px; font-weight: bold; color: #4b5563;">Point camera at barcode</div>
-    <button onclick="closeCameraScanner()" style="width:100%; padding:10px; background:#ef4444; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Close Camera</button>
+
+    
   </div>
 </div>
 
@@ -475,16 +469,10 @@
 
 
 <!-- Barcode Scanner Modal -->
-<div id="scannerModal" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:9999; justify-content:center; align-items:center; flex-direction:column;">
-  <div style="background:white; padding:20px; border-radius:12px; max-width:400px; width:90%; text-align:center;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-      <h3 style="margin:0; color:#1f2937;">📷 Scan Item Barcode</h3>
-      <button onclick="closeScannerModal()" style="background:none; border:none; font-size:18px; cursor:pointer; font-weight:bold;">✕</button>
-    </div>
+
     <!-- Camera Viewport -->
-    <div id="reader" style="width:100%; border-radius:8px; overflow:hidden; background:#000;"></div>
-    <p style="margin-top:12px; font-size:13px; color:#6b7280;">I-tudlo ang camera sa barcode sa produkto.</p>
-    <button onclick="closeScannerModal()" style="margin-top:10px; width:100%; padding:10px; background:#dc2626; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Isira ang Camera</button>
+    
+    
   </div>
 </div>
 
