@@ -1,7 +1,9 @@
-*.db
-secret.key
-telegram.json
-backup/
-backups/
 __pycache__/
-*.zip
+*.pyc
+*.db
+*.sqlite3
+node_modules/
+.env
+venv/
+.venv/
+.DS_Store
