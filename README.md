@@ -2,6 +2,17 @@
 
 Point-of-sale and inventory system for small restaurants and stores in the Philippines. It runs on a phone or tablet, with cashier/admin/kitchen roles, GCash reference tracking and a kitchen display.
 
+## Screenshots (live POS)
+
+<p>
+<img src="docs/pos-main.png" width="200">
+<img src="docs/pos-cash.png" width="200">
+<img src="docs/pos-gcash-receipt.png" width="200">
+<img src="docs/pos-sales-history.png" width="200">
+</p>
+
+Main screen, cash payment, GCash receipt with reference number, sales history.
+
 ## Two parts in this repo
 
 **1. Live POS (root folder)** - the app used by real stores.
