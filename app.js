@@ -1265,5 +1265,5 @@ function switchPaymentMethod(method) {
 
 function switchTab(tabName) { console.log("switchTab called:", tabName); }
 
-function closeModal() { const modals = document.querySelectorAll(".modal"); modals.forEach(m => m.style.display = "none"); }
+function closeInventoryModal() { const modals = document.querySelectorAll(".modal"); modals.forEach(m => m.style.display = "none"); }
 

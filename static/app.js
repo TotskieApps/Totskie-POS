@@ -18,14 +18,7 @@ let categories = JSON.parse(localStorage.getItem('totskie_categories')) || defau
 let storeInfo = JSON.parse(localStorage.getItem('totskie_store')) || defaultStore;
 if (storeInfo.startingCash === undefined) storeInfo.startingCash = 1000.00;
 
-const defaultProducts = [
-  { id: 1, name: "Horse Egg Special", price: 150, stock: 12, category: "Exotic", color: "#ef4444" },
-  { id: 2, name: "Coconut Soup (Ginataang Niyog)", price: 90, stock: 25, category: "Meals", color: "#3b82f6" },
-  { id: 3, name: "Chocolate Eggplant", price: 75, stock: 4, category: "Snacks", color: "#8b5cf6" },
-  { id: 4, name: "Fried Lemongrass", price: 50, stock: 30, category: "Snacks", color: "#8b5cf6" },
-  { id: 5, name: "Spicy Garlic Bits", price: 40, stock: 2, category: "Snacks", color: "#8b5cf6" },
-  { id: 6, name: "Dragon Balls Soup", price: 250, stock: 8, category: "Meals", color: "#3b82f6" }
-];
+const defaultProducts = [];
 
 let products = JSON.parse(localStorage.getItem('totskie_products')) || defaultProducts;
 let salesHistory = JSON.parse(localStorage.getItem('totskie_sales')) || [];
@@ -42,11 +35,11 @@ let selectedPaymentMethod = "Cash";
 let lastReceiptText = "";
 let confirmCallback = null;
 
-function saveCategoriesToStorage() { localStorage.setItem('totskie_categories', JSON.stringify(categories)); }
-function saveProductsToStorage() { localStorage.setItem('totskie_products', JSON.stringify(products)); }
-function saveSalesToStorage() { localStorage.setItem('totskie_sales', JSON.stringify(salesHistory)); }
-function saveStoreStorage() { localStorage.setItem('totskie_store', JSON.stringify(storeInfo)); }
-function saveKdsStorage() { localStorage.setItem('totskie_kds', JSON.stringify(kitchenOrders)); }
+function saveCategoriesToStorage() { (localStorage.setItem('totskie_categories', JSON.stringify(categories)), syncToServer('totskie_categories', categories)); }
+function saveProductsToStorage() { (localStorage.setItem('totskie_products', JSON.stringify(products)), syncToServer('totskie_products', products)); }
+function saveSalesToStorage() { (localStorage.setItem('totskie_sales', JSON.stringify(salesHistory)), syncToServer('totskie_sales', salesHistory)); }
+function saveStoreStorage() { (localStorage.setItem('totskie_store', JSON.stringify(storeInfo)), syncToServer('totskie_store', storeInfo)); }
+function saveKdsStorage() { (localStorage.setItem('totskie_kds', JSON.stringify(kitchenOrders)), syncToServer('totskie_kds', kitchenOrders)); }
 
 function applyStoreInfo() {
   document.getElementById('headerStoreName').innerText = storeInfo.name;
@@ -169,25 +162,6 @@ function filterProducts() {
   renderProducts(filtered);
 }
 
-function addToCart(id) {
-  const product = products.find(p => p.id === id);
-  if (!product) return;
-  if (product.stock <= 0) {
-    showCustomAlert("This item is currently out of stock!");
-    return;
-  }
-  const existingItem = cart.find(item => item.id === id);
-  if (existingItem) {
-    if (existingItem.qty >= product.stock) {
-      showCustomAlert("Reached maximum available stock limit!");
-      return;
-    }
-    existingItem.qty += 1;
-  } else {
-    cart.push({ ...product, qty: 1 });
-  }
-  updateCart();
-}
 
 /* CATEGORY MANAGER LOGIC */
 function toggleCategorySection() {
@@ -201,12 +175,12 @@ function renderCategoryList() {
   container.innerHTML = '';
   categories.forEach((cat, index) => {
     const div = document.createElement('div');
-    div.style.cssText = "display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 4px 6px; border-radius: 4px; font-size: 10px;";
+    div.style.cssText = "display: flex; justify-content: space-between; align-items: center; background: var(--bg); padding: 4px 6px; border-radius: 4px; font-size: 10px;";
     div.innerHTML = `
-      <span style="color: #fff; font-weight: bold;">${cat.name}</span>
-      <div style="display: flex; gap: 4px;">
-        <button style="background: #334155; color: #38bdf8; border: none; padding: 2px 4px; border-radius: 2px; font-size: 8px; cursor: pointer;" onclick="renameCategory(${index})">Edit</button>
-        <button style="background: #7f1d1d; color: #fca5a5; border: none; padding: 2px 4px; border-radius: 2px; font-size: 8px; cursor: pointer;" onclick="deleteCategory(${index})">Del</button>
+      <span style="color: var(--text); font-weight: bold;">${cat.name}</span>
+      <div style="display: flex; gap: 8px;">
+        <button style="background: var(--primary); color: #fff; border: none; padding: 6px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; min-height: 36px; min-width: 0; cursor: pointer;" onclick="renameCategory(${index})">Edit</button>
+        <button style="background: var(--danger); color: #fff; border: none; padding: 6px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; min-height: 36px; min-width: 0; cursor: pointer;" onclick="deleteCategory(${index})">Del</button>
       </div>
     `;
     container.appendChild(div);
@@ -229,9 +203,8 @@ function addNewCategory() {
   populateCategorySelect();
 }
 
-function renameCategory(index) {
+function renameCategoryApply(index, newName) {
   const oldName = categories[index].name;
-  const newName = prompt("Enter new category name:", oldName);
   if (newName && newName.trim() !== "") {
     const trimmed = newName.trim();
     categories[index].name = trimmed;
@@ -315,8 +288,26 @@ function triggerFileDownload(content, filename) {
   document.body.removeChild(link);
 }
 
-function openKdsModal() { renderKdsOrders(); document.getElementById('kdsModal').style.display = 'flex'; }
-function closeKdsModal() { document.getElementById('kdsModal').style.display = 'none'; }
+let kdsPollTimer = null;
+let kdsPollBusy = false;
+let kdsMutateStamp = 0;
+function startKdsPolling() { stopKdsPolling(); kdsPollTimer = setInterval(pollKds, 4000); }
+function stopKdsPolling() { if (kdsPollTimer) { clearInterval(kdsPollTimer); kdsPollTimer = null; } }
+function pollKds() {
+  if (kdsPollBusy) return;
+  kdsPollBusy = true;
+  const stamp = kdsMutateStamp;
+  fetch('/api/kds')
+    .then(r => { if (r.status === 401) { location.reload(); return null; } return r.ok ? r.json() : null; })
+    .then(list => {
+      if (!Array.isArray(list) || stamp !== kdsMutateStamp) return;
+      if (JSON.stringify(list) !== JSON.stringify(kitchenOrders)) { applyKdsList(list); renderKdsOrders(); }
+    })
+    .catch(() => {})
+    .finally(() => { kdsPollBusy = false; });
+}
+function openKdsModal() { renderKdsOrders(); document.getElementById('kdsModal').style.display = 'flex'; startKdsPolling(); }
+function closeKdsModal() { stopKdsPolling(); document.getElementById('kdsModal').style.display = 'none'; }
 function renderKdsOrders() {
   const container = document.getElementById('kdsContainer');
   container.innerHTML = '';
@@ -328,26 +319,75 @@ function renderKdsOrders() {
     const card = document.createElement('div');
     card.className = `kds-card ${order.status}`;
     let itemsHtml = '';
-    order.items.forEach(i => { itemsHtml += `<div style="font-size: 10px; color: #f8fafc;">• ${i.name} <strong>x${i.qty}</strong></div>`; });
+    order.items.forEach(i => { itemsHtml += `<div style="font-size: 10px; color: var(--text);">• ${i.name} <strong>x${i.qty}</strong></div>`; });
     card.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 4px;">
-        <span style="font-weight: bold; color: #38bdf8; font-size: 11px;">${order.customer}</span>
-        <span style="font-size: 8px; color: #94a3b8;">${order.time}</span>
+        <span style="font-weight: bold; color: var(--info); font-size: 13px;">${order.customer}</span>
+        <span style="font-size: 10px; color: var(--muted);">${order.time}</span>
       </div>
       <div style="display: flex; flex-direction: column; gap: 2px;">${itemsHtml}</div>
-      ${order.note ? `<div style="font-size: 9px; color: #f59e0b; background: #1e293b; padding: 3px; border-radius: 3px;">Note: ${order.note}</div>` : ''}
+      ${order.note ? `<div style="font-size: 9px; color: var(--warn); background: var(--bg); padding: 3px; border-radius: 3px;">Note: ${order.note}</div>` : ''}
       <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
-        <span style="font-size: 9px; font-weight: bold; color: ${order.status === 'pending' ? '#f59e0b' : '#22c55e'};">${order.status.toUpperCase()}</span>
-        <button class="modal-btn" style="padding: 3px 6px; font-size: 8px; background: ${order.status === 'pending' ? '#22c55e' : '#334155'}; color: ${order.status === 'pending' ? '#0f172a' : '#fff'};" onclick="toggleKdsStatus(${index})">${order.status === 'pending' ? 'Mark Ready' : 'Clear Order'}</button>
+        <span style="font-size: 9px; font-weight: bold; color: ${order.status === 'pending' ? 'var(--warn)' : 'var(--ok)'};">${order.status.toUpperCase()}</span>
+        <button class="modal-btn" style="padding: 8px 12px; min-height: 44px; font-size: 11px; background: ${order.status === 'pending' ? '#15803d' : 'var(--btn-neutral)'}; color: #fff;" onclick="toggleKdsStatus(${order.id})">${order.status === 'pending' ? 'Mark Ready' : 'Clear Order'}</button>
       </div>
     `;
+    const printBtn = document.createElement('button');
+    printBtn.className = 'modal-btn';
+    printBtn.style.cssText = 'min-height: 44px; width: 100%; margin-top: 6px; background: #334155; color: #fff; font-size: 11px;';
+    printBtn.innerText = '\uD83D\uDDA8\uFE0F Print';
+    printBtn.onclick = () => printKdsTicket(index);
+    card.appendChild(printBtn);
     container.appendChild(card);
   });
 }
-function toggleKdsStatus(index) {
-  if (kitchenOrders[index].status === 'pending') kitchenOrders[index].status = 'ready';
-  else kitchenOrders.splice(index, 1);
-  saveKdsStorage(); renderKdsOrders();
+function printKdsTicket(index) {
+  const order = kitchenOrders[index];
+  const box = document.getElementById('kdsTicket');
+  if (!order || !box) { showCustomAlert('Ticket block not ready yet.'); return; }
+  box.innerHTML = '';
+  const add = (text, cls) => {
+    const d = document.createElement('div');
+    d.className = cls || 'kt-line';
+    d.textContent = text;
+    box.appendChild(d);
+  };
+  add('KITCHEN ORDER', 'kt-title');
+  if (order.orderType) add(order.orderType, 'kt-type');
+  add(order.customer, 'kt-line');
+  add(order.time, 'kt-line');
+  add('--------------------', 'kt-line');
+  order.items.forEach(i => add(i.qty + 'x ' + i.name, 'kt-item'));
+  if (order.note) {
+    add('--------------------', 'kt-line');
+    add('NOTE: ' + order.note, 'kt-note');
+  }
+  document.body.classList.add('printing-ticket');
+  window.addEventListener('afterprint', () => document.body.classList.remove('printing-ticket'), { once: true });
+  window.print();
+}
+function applyKdsList(list) {
+  if (!Array.isArray(list)) return;
+  kitchenOrders = list;
+  localStorage.setItem('totskie_kds', JSON.stringify(kitchenOrders));
+}
+function kdsCall(url, body) {
+  kdsMutateStamp++;
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  }).then(r => {
+    if (r.status === 401) { location.reload(); return null; }
+    if (!r.ok) throw new Error('bad status');
+    return r.json();
+  }).then(d => { if (d && d.orders) applyKdsList(d.orders); return d; })
+    .catch(() => { showCustomAlert('Could not reach server for kitchen orders.'); return null; });
+}
+function toggleKdsStatus(id) {
+  const o = kitchenOrders.find(x => x.id === id);
+  const path = (o && o.status === 'pending') ? '/ready' : '/remove';
+  kdsCall('/api/kds/' + id + path).then(() => renderKdsOrders());
 }
 
 function openPaymentModal() {
@@ -357,36 +397,34 @@ function openPaymentModal() {
   let taxableBase = subtotal - discAmount;
   let taxAmount = storeInfo.enableTax ? taxableBase * 0.12 : 0;
   let serviceAmount = storeInfo.enableService ? taxableBase * 0.05 : 0;
-  let grandTotal = taxableBase + taxAmount + serviceAmount;
+  let grandTotal = Math.round((taxableBase + taxAmount + serviceAmount) * 100) / 100;
 
   document.getElementById('payModalTotal').innerText = `₱${grandTotal.toFixed(2)}`;
   document.getElementById('cashTenderedInput').value = '';
   document.getElementById('changeDisplay').innerText = '₱0.00';
 
-  let qrText = `GCash Pay to ${storeInfo.contact} Amount PHP ${grandTotal.toFixed(2)}`;
-  let qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(qrText)}`;
   
-  document.getElementById('gcashQrImage').src = qrApiUrl;
+  
+  
+  const qrImg = document.getElementById('gcashQrImage');
+  const qrBox = qrImg.parentElement;
+  let qrNote = document.getElementById('gcashNoQrNote');
+  if (!qrNote) {
+    qrNote = document.createElement('div');
+    qrNote.id = 'gcashNoQrNote';
+    qrNote.style.cssText = 'font-size: 10px; color: var(--muted); padding: 6px 0;';
+    qrNote.innerText = 'No QR uploaded (owner: Settings)';
+    qrBox.parentNode.insertBefore(qrNote, qrBox);
+  }
+  if (storeInfo.gcashQr) { qrImg.src = storeInfo.gcashQr; qrBox.style.display = 'flex'; qrNote.style.display = 'none'; }
+  else { qrImg.removeAttribute('src'); qrBox.style.display = 'none'; qrNote.style.display = 'block'; }
+  const gcashRefBox = document.getElementById('gcashRefInput'); if (gcashRefBox) gcashRefBox.value = '';
   document.getElementById('qrStoreLabel').innerText = storeInfo.name;
   document.getElementById('qrContactLabel').innerText = storeInfo.contact;
   switchPaymentMethod('Cash');
   document.getElementById('paymentModal').style.display = 'flex';
 }
 function closePaymentModal() { document.getElementById('paymentModal').style.display = 'none'; }
-function switchPaymentMethod(method) {
-  selectedPaymentMethod = method;
-  if (method === 'Cash') {
-    document.getElementById('tabCash').classList.add('active');
-    document.getElementById('tabGcash').classList.remove('active');
-    document.getElementById('cashPaymentSection').style.display = 'block';
-    document.getElementById('gcashPaymentSection').style.display = 'none';
-  } else {
-    document.getElementById('tabGcash').classList.add('active');
-    document.getElementById('tabCash').classList.remove('active');
-    document.getElementById('cashPaymentSection').style.display = 'none';
-    document.getElementById('gcashPaymentSection').style.display = 'block';
-  }
-}
 function calculateChange() {
   // Auto enable/disable Confirm button based on cash tendered vs grand total
   let confirmBtn = document.querySelector('button[onclick="confirmAndProcessPayment()"]');
@@ -396,7 +434,7 @@ function calculateChange() {
     let taxableBase = subtotal - discAmount;
     let taxAmount = storeInfo.enableTax ? taxableBase * 0.12 : 0;
     let serviceAmount = storeInfo.enableService ? taxableBase * 0.05 : 0;
-    let grandTotal = taxableBase + taxAmount + serviceAmount;
+    let grandTotal = Math.round((taxableBase + taxAmount + serviceAmount) * 100) / 100;
     
     let tendered = parseFloat(document.getElementById('cashTenderedInput').value) || 0;
     if (tendered < grandTotal) {
@@ -414,7 +452,7 @@ function calculateChange() {
   let taxableBase = subtotal - discAmount;
   let taxAmount = storeInfo.enableTax ? taxableBase * 0.12 : 0;
   let serviceAmount = storeInfo.enableService ? taxableBase * 0.05 : 0;
-  let grandTotal = taxableBase + taxAmount + serviceAmount;
+  let grandTotal = Math.round((taxableBase + taxAmount + serviceAmount) * 100) / 100;
   let tendered = parseFloat(document.getElementById('cashTenderedInput').value) || 0;
   let change = tendered - grandTotal;
   const changeDisplay = document.getElementById('changeDisplay');
@@ -422,18 +460,28 @@ function calculateChange() {
   else { changeDisplay.innerText = `Insufficient cash by ₱${Math.abs(change).toFixed(2)}`; changeDisplay.style.color = '#ef4444'; }
 }
 function confirmAndProcessPayment() {
+  const needed = {};
+  cart.forEach(item => { if (!item.isCustom) needed[String(item.id)] = (needed[String(item.id)] || 0) + item.qty; });
+  for (const pid in needed) {
+    const prod = products.find(p => String(p.id) === pid);
+    if (prod && needed[pid] > prod.stock) { showCustomAlert("Not enough stock for " + prod.name + ". Available: " + prod.stock); return; }
+  }
   let subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
   let discAmount = (subtotal * discountPercent) / 100;
   let taxableBase = subtotal - discAmount;
   let taxAmount = storeInfo.enableTax ? taxableBase * 0.12 : 0;
   let serviceAmount = storeInfo.enableService ? taxableBase * 0.05 : 0;
-  let grandTotal = taxableBase + taxAmount + serviceAmount;
+  let grandTotal = Math.round((taxableBase + taxAmount + serviceAmount) * 100) / 100;
   if (selectedPaymentMethod === 'Cash') {
     let tendered = parseFloat(document.getElementById('cashTenderedInput').value) || 0;
     if (tendered < grandTotal) { showCustomAlert("Cash tendered is less than the total amount due!"); return; }
     window.currentTendered = tendered;
   } else {
     window.currentTendered = 0;
+    const refEl = document.getElementById('gcashRefInput');
+    const ref = refEl ? refEl.value.replace(/\s+/g, '') : '';
+    if (!/^[0-9A-Za-z]{4,20}$/.test(ref)) { showCustomAlert("Enter the GCash reference number (at least 4 letters or digits) before confirming."); return; }
+    window.currentGcashRef = ref;
   }
   closePaymentModal();
   processPaymentFinal(grandTotal);
@@ -447,9 +495,49 @@ function openSettingsModal() {
   document.getElementById('settingFooterMessage').value = storeInfo.footerMsg || "Thank you, come again!";
   document.getElementById('settingEnableTax').checked = storeInfo.enableTax;
   document.getElementById('settingEnableService').checked = storeInfo.enableService;
+  pendingGcashQr = undefined;
+  const qrFileEl = document.getElementById('settingGcashQrFile'); if (qrFileEl) qrFileEl.value = '';
+  updateQrPreview(storeInfo.gcashQr || '');
   document.getElementById('settingsModal').style.display = 'flex';
 }
 function closeSettingsModal() { document.getElementById('settingsModal').style.display = 'none'; }
+let pendingGcashQr;
+function updateQrPreview(src) {
+  const img = document.getElementById('settingGcashQrPreview');
+  const btn = document.getElementById('settingGcashQrRemove');
+  if (!img || !btn) return;
+  if (src) { img.src = src; img.style.display = 'block'; btn.style.display = 'block'; }
+  else { img.removeAttribute('src'); img.style.display = 'none'; btn.style.display = 'none'; }
+}
+function handleGcashQrFile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onerror = () => showCustomAlert('Could not read that image.');
+  reader.onload = () => {
+    const img = new Image();
+    img.onerror = () => showCustomAlert('That file is not a usable image.');
+    img.onload = () => {
+      const scale = Math.min(1, 300 / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      pendingGcashQr = cv.toDataURL('image/png');
+      updateQrPreview(pendingGcashQr);
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+function removeGcashQr() {
+  pendingGcashQr = '';
+  const f = document.getElementById('settingGcashQrFile'); if (f) f.value = '';
+  updateQrPreview('');
+}
 function saveStoreSettings() {
   const startingCashVal = parseFloat(document.getElementById('settingStartingCash').value);
   storeInfo.name = document.getElementById('settingStoreName').value.trim() || "TOTSKIE POS";
@@ -459,6 +547,10 @@ function saveStoreSettings() {
   storeInfo.footerMsg = document.getElementById('settingFooterMessage').value.trim() || "Thank you, come again!";
   storeInfo.enableTax = document.getElementById('settingEnableTax').checked;
   storeInfo.enableService = document.getElementById('settingEnableService').checked;
+  if (pendingGcashQr !== undefined) {
+    if (pendingGcashQr) storeInfo.gcashQr = pendingGcashQr; else delete storeInfo.gcashQr;
+    pendingGcashQr = undefined;
+  }
   saveStoreStorage(); applyStoreInfo(); closeSettingsModal(); updateCart();
   showCustomAlert("Store settings and starting cash float saved successfully!");
 }
@@ -479,9 +571,9 @@ function renderSalesHistoryTable() {
     const tr = document.createElement('tr');
     let statusStyle = sale.isVoided ? 'text-decoration: line-through; color: #ef4444;' : 'color: #22c55e; font-weight: bold;';
     tr.innerHTML = `
-      <td><div style="font-weight: bold; color: #38bdf8;">${sale.customer} (${sale.paymentMethod || 'Cash'})</div><div style="font-size: 8px; color: #94a3b8;">${sale.time}</div></td>
+      <td><div style="font-weight: bold; color: var(--info);">${sale.customer} (${sale.paymentMethod || 'Cash'})</div><div style="font-size: 8px; color: var(--muted);">${sale.time}${sale.gcashRef ? ' | Ref: ' + sale.gcashRef : ''}</div></td>
       <td style="${statusStyle}">₱${sale.total.toFixed(2)}${sale.isVoided ? ' (VOID)' : ''}</td>
-      <td>${sale.isVoided ? '<span style="font-size: 8px; color: #ef4444;">Voided</span>' : `<button style="background: #7f1d1d; color: #fca5a5; border: none; padding: 2px 5px; border-radius: 3px; font-size: 8px; cursor: pointer;" onclick="promptVoidTransaction(${index})">Void</button>`}</td>
+      <td>${sale.isVoided ? '<span style="font-size: 8px; color: var(--danger);">Voided</span>' : `<button style="background: var(--danger); color: #fff; border: none; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; min-height: 44px; min-width: 44px; cursor: pointer;" onclick="promptVoidTransaction(${index})">Void</button>`}</td>
     `;
     tbody.appendChild(tr);
   });
@@ -523,13 +615,13 @@ function renderManagerTable() {
   products.forEach(p => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td style="font-weight: bold; color: #f8fafc;">${p.name}</td>
+      <td style="font-weight: bold; color: var(--text);">${p.name}</td>
       <td>${p.category}</td>
-      <td style="color: #22c55e;">₱${p.price.toFixed(2)}</td>
-      <td style="${p.stock <= 5 ? 'color:#ef4444; font-weight:bold;' : ''}">${p.stock}</td>
-      <td>
-        <button style="background: #334155; color: #38bdf8; border: none; padding: 2px 5px; border-radius: 3px; font-size: 8px; cursor: pointer;" onclick="editProduct(${p.id})">Edit</button>
-        <button style="background: #7f1d1d; color: #fca5a5; border: none; padding: 2px 5px; border-radius: 3px; font-size: 8px; cursor: pointer;" onclick="promptDeleteProduct(${p.id})">Del</button>
+      <td style="color: var(--ok); font-weight: bold;">₱${p.price.toFixed(2)}</td>
+      <td style="${p.stock <= 5 ? 'color: var(--danger); font-weight:bold;' : ''}">${p.stock}</td>
+      <td style="white-space: nowrap;">
+        <button style="background: var(--primary); color: #fff; border: none; padding: 6px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; min-height: 36px; min-width: 0; cursor: pointer;" onclick="editProduct(${p.id})">Edit</button>
+        <button style="background: var(--danger); color: #fff; border: none; padding: 6px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; min-height: 36px; min-width: 0; cursor: pointer;" onclick="promptDeleteProduct(${p.id})">Del</button>
       </td>
     `;
     tbody.appendChild(tr);
@@ -602,7 +694,7 @@ function openHeldOrdersModal() {
     const div = document.createElement('div');
     div.style.cssText = "background: #0f172a; border: 1px solid #334155; padding: 8px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;";
     div.innerHTML = `
-      <div><div style="font-weight: bold; color: #38bdf8;">${order.customer} (${order.time})</div><div style="font-size: 9px; color: #94a3b8;">${order.items.length} items</div></div>
+      <div><div style="font-weight: bold; color: var(--info);">${order.customer} (${order.time})</div><div style="font-size: 9px; color: var(--muted);">${order.items.length} items</div></div>
       <button style="background: #22c55e; color: #0f172a; border: none; padding: 4px 8px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 9px;" onclick="restoreHeldOrder(${index})">Resume</button>
     `;
     container.appendChild(div);
@@ -633,16 +725,15 @@ function addCustomItemToCart() {
   updateCart(); closeCustomModal();
 }
 
-function applyDiscount() { if (cart.length === 0) { showCustomAlert("Add items first!"); return; } discountPercent = discountPercent === 0 ? 10 : 0; updateCart(); }
 function changeQty(id, change) {
-  const item = cart.find(i => i.id === id);
+  const item = cart.find(i => String(i.id) === String(id));
   if (!item) return;
   if (!item.isCustom) {
-    const prod = products.find(p => p.id === id);
+    const prod = products.find(p => String(p.id) === String(id));
     if (prod && change > 0 && item.qty >= prod.stock) { showCustomAlert("Stock limit reached!"); return; }
   }
   item.qty += change;
-  if (item.qty <= 0) cart = cart.filter(i => i.id !== id);
+  if (item.qty <= 0) cart = cart.filter(i => String(i.id) !== String(id));
   updateCart();
 }
 function clearCart() { cart = []; discountPercent = 0; cartNote = ""; currentCustomer = "Walk-in Customer"; document.getElementById('customerNameDisplay').innerText = `👤 ${currentCustomer}`; updateCart(); }
@@ -680,7 +771,7 @@ function updateCart() {
   let taxableBase = subtotal - discAmount;
   let taxAmount = storeInfo.enableTax ? taxableBase * 0.12 : 0;
   let serviceAmount = storeInfo.enableService ? taxableBase * 0.05 : 0;
-  let grandTotal = taxableBase + taxAmount + serviceAmount;
+  let grandTotal = Math.round((taxableBase + taxAmount + serviceAmount) * 100) / 100;
 
   if (discountPercent > 0) {
     document.getElementById('discountRow').style.display = 'flex';
@@ -712,15 +803,15 @@ function processPaymentFinal(grandTotal) {
 
   let totalItemsCount = cart.reduce((sum, item) => sum + item.qty, 0);
 
-  kitchenOrders.unshift({
-    id: Date.now(), customer: currentCustomer, items: [...cart], note: cartNote, status: 'pending',
+  kdsCall('/api/kds', {
+    customer: currentCustomer, items: JSON.parse(JSON.stringify(cart)), note: cartNote,
+    orderType: ((document.querySelector('.order-type-btn.active') || {}).innerText || '').trim(),
     time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  });
-  saveKdsStorage();
+  }).then(() => renderKdsOrders());
 
   salesHistory.unshift({
     id: Date.now(), customer: currentCustomer, items: [...cart], itemsCount: totalItemsCount,
-    total: grandTotal, paymentMethod: selectedPaymentMethod, isVoided: false,
+    total: grandTotal, paymentMethod: selectedPaymentMethod, gcashRef: selectedPaymentMethod === 'GCash' ? (window.currentGcashRef || '') : '', isVoided: false,
     time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   });
   saveSalesToStorage();
@@ -776,6 +867,7 @@ function processPaymentFinal(grandTotal) {
   }
 
   textLines.push(`--------------------------------`);
+  if (selectedPaymentMethod === 'GCash' && window.currentGcashRef) textLines.push(`GCash Ref: ${window.currentGcashRef}`);
   textLines.push(`TOTAL PAID: ₱${grandTotal.toFixed(2)} (${selectedPaymentMethod})`);
   textLines.push(`${storeInfo.footerMsg || 'Thank you, come again!'}`);
 
@@ -785,6 +877,7 @@ function processPaymentFinal(grandTotal) {
     let receiptSubtotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
     let receiptDiscAmount = (receiptSubtotal * discountPercent) / 100;
     let paymentDetailsText = `Payment: ${selectedPaymentMethod}`;
+    if (selectedPaymentMethod === 'GCash' && window.currentGcashRef) { paymentDetailsText += ` | Ref: ${window.currentGcashRef}`; }
     if (selectedPaymentMethod === 'Cash' && typeof currentTendered !== 'undefined') {
         let changeAmt = currentTendered - grandTotal;
         paymentDetailsText += ` | Tendered: ₱${currentTendered.toFixed(2)} | Change: ₱${changeAmt >= 0 ? changeAmt.toFixed(2) : '0.00'}`;
@@ -804,7 +897,7 @@ function copyReceiptToClipboard() {
   }).catch(err => { showCustomAlert("Failed to copy receipt to clipboard."); });
 }
 
-function printReceipt() { window.print(); }
+function printReceipt() { document.body.classList.remove('printing-ticket'); window.print(); }
 function closeModal() { document.getElementById('receiptModal').style.display = 'none'; clearCart(); }
 
 renderProducts(products);
@@ -839,6 +932,8 @@ function applyManualOrPresetDiscount() {
     const input = document.getElementById('manualDiscountInput');
     const val = input ? parseFloat(input.value) : 0;
     
+    if (cart.length === 0) { showCustomAlert("Add items first!"); closeHybridDiscountModal(); return; }
+    if (!isNaN(val) && val > 100) { showCustomAlert("Discount cannot exceed 100%."); return; }
     if (isNaN(val) || val < 0) {
         alert('Palihog pagbutang og saktong numero.');
         return;
@@ -974,6 +1069,9 @@ let currentCustomizingProduct = null;
 function addToCart(productId) {
   let product = products.find(p => p.id === productId);
   if (!product) return;
+  if (product.stock <= 0) { showCustomAlert("This item is currently out of stock!"); return; }
+  const inCartQty = cart.filter(i => i.id === productId).reduce((sum, i) => sum + i.qty, 0);
+  if (inCartQty >= product.stock) { showCustomAlert("Reached maximum available stock limit!"); return; }
 
   // If product has custom modifiers configured, show modal
   if (product.modifiers && product.modifiers.length > 0) {
@@ -1027,6 +1125,8 @@ function closeModifierModal() {
 
 function confirmModifiers() {
   if (!currentCustomizingProduct) return;
+  const inCartQty = cart.filter(i => String(i.id) === String(currentCustomizingProduct.id)).reduce((sum, i) => sum + i.qty, 0);
+  if (inCartQty >= currentCustomizingProduct.stock) { showCustomAlert("Reached maximum available stock limit!"); closeModifierModal(); return; }
 
   let selectedModifiers = [];
   let additionalCost = 0;
@@ -1237,33 +1337,213 @@ function switchPaymentMethod(method) {
   }
 }
 
-// --- Confirm button gray-out fix ---
-function switchPaymentMethod(method) {
-  selectedPaymentMethod = method;
-  const confirmBtn = document.querySelector('button[onclick="confirmAndProcessPayment()"]');
-  if (method === 'Cash') {
-    document.getElementById('tabCash').classList.add('active');
-    document.getElementById('tabGcash').classList.remove('active');
-    document.getElementById('cashPaymentSection').style.display = 'block';
-    document.getElementById('gcashPaymentSection').style.display = 'none';
-    calculateChange();
-  } else {
-    document.getElementById('tabGcash').classList.add('active');
-    document.getElementById('tabCash').classList.remove('active');
-    document.getElementById('cashPaymentSection').style.display = 'none';
-    document.getElementById('gcashPaymentSection').style.display = 'block';
-    if (confirmBtn) {
-      confirmBtn.disabled = false;
-      confirmBtn.style.opacity = '1';
-      confirmBtn.style.cursor = 'pointer';
-    }
-  }
-}
-
 
 // --- Added missing handlers for ATS validation ---
 
 function switchTab(tabName) { console.log("switchTab called:", tabName); }
 
-function closeModal() { const modals = document.querySelectorAll(".modal"); modals.forEach(m => m.style.display = "none"); }
+function closeInventoryModal() { const modals = document.querySelectorAll(".modal"); modals.forEach(m => m.style.display = "none"); }
 
+
+
+let renameCatIndex = -1;
+function renameCategory(index) {
+  renameCatIndex = index;
+  document.getElementById('renameCatInput').value = categories[index].name;
+  document.getElementById('renameCatModal').style.display = 'flex';
+  setTimeout(() => document.getElementById('renameCatInput').focus(), 100);
+}
+function closeRenameCat() { document.getElementById('renameCatModal').style.display = 'none'; }
+function saveRenameCat() {
+  const v = document.getElementById('renameCatInput').value.trim();
+  if (!v) { showCustomAlert("Please enter a category name."); return; }
+  renameCategoryApply(renameCatIndex, v);
+  closeRenameCat();
+}
+
+
+function syncFetch(key, opts) {
+  var track = (key === 'totskie_sales' || key === 'totskie_products');
+  var flag = 'totskie_unsynced_' + key;
+  window.__syncSeq = window.__syncSeq || {};
+  var my = (window.__syncSeq[key] || 0) + 1;
+  window.__syncSeq[key] = my;
+  if (track) { try { localStorage.setItem(flag, '1'); } catch (e) { console.error(e); } }
+  return fetch('/api/state/' + key, opts).then(function (r) {
+    if (track && r.ok && window.__syncSeq[key] === my) {
+      try { localStorage.removeItem(flag); } catch (e) { console.error(e); }
+    }
+    return r;
+  });
+}
+
+function syncToServer(key, val) {
+  try {
+    syncFetch(key, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: JSON.stringify(val) })
+    }).then(r => { if (r.status === 401) { location.reload(); } else if (!r.ok) { showCustomAlert('Warning: could not save to server.'); } })
+      .catch(() => showCustomAlert('Warning: could not save to server.'));
+  } catch (e) { console.error(e); }
+}
+
+
+// ===== Login, roles, staff PINs =====
+function logoutNow() {
+  fetch('/api/auth/logout', { method: 'POST' }).finally(() => location.reload());
+}
+
+function openStaffModal() {
+  document.getElementById('staffModal').style.display = 'flex';
+  loadStaff();
+}
+function closeStaffModal() { document.getElementById('staffModal').style.display = 'none'; }
+
+function loadStaff() {
+  fetch('/api/users').then(r => r.json()).then(list => {
+    const box = document.getElementById('staffList');
+    box.innerHTML = '';
+    if (!Array.isArray(list)) return;
+    list.forEach(u => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:6px 8px;border-radius:4px;font-size:12px;';
+      const label = document.createElement('span');
+      label.textContent = u.name + ' (' + u.role + ')';
+      const btn = document.createElement('button');
+      btn.textContent = 'Del';
+      btn.style.cssText = 'background:var(--danger);color:#fff;border:none;padding:8px 10px;border-radius:6px;font-size:12px;font-weight:700;min-height:44px;min-width:44px;cursor:pointer;';
+      btn.onclick = () => deleteStaff(u.id);
+      const pinBtn = document.createElement('button');
+      pinBtn.textContent = 'PIN';
+      pinBtn.style.cssText = 'background:#1e3a8a;color:#bfdbfe;border:none;padding:10px 14px;border-radius:6px;font-size:13px;min-height:44px;min-width:44px;cursor:pointer;';
+      pinBtn.onclick = () => changeStaffPin(u.id);
+      row.appendChild(label);
+      row.appendChild(btn);
+      box.appendChild(row);
+    });
+  });
+}
+
+function addStaff() {
+  const name = document.getElementById('staffName').value.trim();
+  const role = document.getElementById('staffRole').value;
+  const pin = document.getElementById('staffPin').value.trim();
+  fetch('/api/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: name, role: role, pin: pin })
+  }).then(r => r.json().then(d => ({ ok: r.ok, d: d }))).then(res => {
+    if (!res.ok) { showCustomAlert(res.d.error || 'Could not add.'); return; }
+    document.getElementById('staffName').value = '';
+    document.getElementById('staffPin').value = '';
+    loadStaff();
+  });
+}
+
+function deleteStaff(id) {
+  showCustomConfirm('Delete this staff account?', () => {
+    fetch('/api/users/' + id, { method: 'DELETE' }).then(r => r.json().then(d => ({ ok: r.ok, d: d }))).then(res => {
+      if (!res.ok) { showCustomAlert(res.d.error || 'Could not delete.'); return; }
+      loadStaff();
+    });
+  });
+}
+
+(function () {
+  function guard(name, allowed, msg) {
+    const orig = window[name];
+    if (typeof orig !== 'function') return;
+    window[name] = function () {
+      if (!allowed.includes(window.currentRole)) { showCustomAlert(msg); return; }
+      return orig.apply(this, arguments);
+    };
+  }
+  guard('promptVoidTransaction', ['admin'], 'Only an admin can void sales.');
+  guard('openItemManagerModal', ['admin'], 'Admin access required.');
+  guard('openSettingsModal', ['admin'], 'Admin access required.');
+  guard('openStaffModal', ['admin'], 'Admin access required.');
+  guard('openPaymentModal', ['admin', 'cashier'], 'Cashier or admin login required.');
+})();
+
+function applyRoleUI() {
+  const role = window.currentRole;
+  if (!role) return;
+  const hideFor = {
+    cashier: ['openItemManagerModal', 'openSettingsModal', 'openStaffModal'],
+    kitchen: ['openZReportModal', 'openItemManagerModal', 'openHeldOrdersModal', 'openSalesHistoryModal', 'openSettingsModal', 'openStaffModal']
+  };
+  document.querySelectorAll('.sidebar-item').forEach(el => {
+    const oc = el.getAttribute('onclick') || '';
+    if ((hideFor[role] || []).some(fn => oc.includes(fn))) el.style.display = 'none';
+  });
+  if (role === 'kitchen') openKdsModal();
+}
+window.addEventListener('load', applyRoleUI);
+
+
+// ===== Data: export sales and reset =====
+function openDataModal() {
+  if (window.currentRole !== 'admin') { showCustomAlert('Admin access required.'); return; }
+  document.getElementById('dataModal').style.display = 'flex';
+}
+function closeDataModal() {
+  document.getElementById('dataModal').style.display = 'none';
+  document.getElementById('resetPinInput').value = '';
+}
+function csvCell(v) {
+  let s = String(v === undefined || v === null ? '' : v);
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+function ymd(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function exportSalesRange() {
+  if (window.currentRole !== 'admin') { showCustomAlert('Admin access required.'); return; }
+  const f = document.getElementById('exportFrom').value;
+  const t = document.getElementById('exportTo').value;
+  const from = f ? new Date(f + 'T00:00:00').getTime() : 0;
+  const to = t ? new Date(t + 'T23:59:59.999').getTime() : Infinity;
+  const rows = salesHistory.filter(s => s.id >= from && s.id <= to);
+  if (rows.length === 0) { showCustomAlert('No sales found for that date range.'); return; }
+  const header = ['Receipt ID', 'Date', 'Time', 'Customer', 'Items', 'Item count', 'Payment method', 'GCash ref', 'Total', 'Status'];
+  const lines = [header.map(csvCell).join(',')];
+  rows.forEach(s => {
+    const items = (s.items || []).map(i => i.name + ' x' + i.qty).join('; ');
+    lines.push([s.id, ymd(new Date(s.id)), s.time, s.customer, items, s.itemsCount, s.paymentMethod, s.gcashRef || '', Number(s.total).toFixed(2), s.isVoided ? 'Voided' : 'OK'].map(csvCell).join(','));
+  });
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'sales_' + ymd(new Date()) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showCustomAlert('Exported ' + rows.length + ' sales.');
+}
+function resetToDefaults() {
+  if (window.currentRole !== 'admin') { showCustomAlert('Admin access required.'); return; }
+  const pin = document.getElementById('resetPinInput').value.trim();
+  if (!/^[0-9]{4,6}$/.test(pin)) { showCustomAlert('Enter your admin PIN to confirm.'); return; }
+  showCustomConfirm('Delete ALL products, sales and kitchen orders and restore defaults? Staff accounts are kept. This cannot be undone. Did you export your sales first?', () => {
+    fetch('/api/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: pin })
+    }).then(r => r.json().then(d => ({ ok: r.ok, d: d }))).then(res => {
+      if (!res.ok) { showCustomAlert(res.d.error || 'Reset failed.'); return; }
+      ['totskie_categories', 'totskie_products', 'totskie_sales', 'totskie_store', 'totskie_kds'].forEach(k => localStorage.removeItem(k));
+      location.reload();
+    }).catch(() => showCustomAlert('Reset failed. Check the server.'));
+  });
+}
+window.addEventListener('load', () => {
+  if (window.currentRole !== 'admin') {
+    document.querySelectorAll('.sidebar-item').forEach(el => {
+      if ((el.getAttribute('onclick') || '').includes('openDataModal')) el.style.display = 'none';
+    });
+  }
+});

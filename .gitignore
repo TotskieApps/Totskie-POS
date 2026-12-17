@@ -1,0 +1,7 @@
+*.db
+secret.key
+telegram.json
+backup/
+backups/
+__pycache__/
+*.zip
