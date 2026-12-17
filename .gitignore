@@ -7,3 +7,7 @@ node_modules/
 venv/
 .venv/
 .DS_Store
+secret.key
+telegram.json
+backup/
+backups/
